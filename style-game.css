@@ -1,1 +1,70 @@
-/* aaa */
+#tabuleiro-tetris {
+    border-collapse: collapse;
+    /* Adiciona uma pequena sombra ao tabuleiro em si para fixá-lo */
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.9); 
+}
+
+#tabuleiro-tetris td {
+    width: 30px; 
+    height: 30px; 
+    border: 1px solid #777;
+    transition: background-color 0.1s ease; 
+}
+
+.celula-vazia {
+    /* Fundo escuro do jogo */
+    background-color: #1a1a1a; 
+    border: 1px solid #333; 
+    /* Garante que células vazias não tenham profundidade */
+    box-shadow: none; 
+}
+
+
+/* Estilo Base para todos os Blocos: Efeito de levantamento e brilho */
+.bloco-ciano, .bloco-azul, .bloco-laranja, .bloco-amarelo, .bloco-verde, .bloco-roxo, .bloco-vermelho {
+    position: relative; 
+    /* 1. Sombra Externa (Profundidade): Faz o bloco parecer "levantado" */
+    box-shadow: 
+        0px 5px 8px rgba(0, 0, 0, 0.7), /* Sombra escura grande na base */
+        -2px -2px 3px rgba(255, 255, 255, 0.4) inset; /* Brilho na borda superior/esquerda */
+    
+    /* Remove a borda padrão da célula para usar uma borda mais limpa */
+    border: none !important;
+}
+
+/* Aplicação das Cores Específicas */
+
+.bloco-ciano {
+    background-color: #00ffff;
+    border: 3px solid #00cccc; /* Borda um pouco mais escura para o contorno */
+}
+
+.bloco-azul {
+    background-color: #0000ff;
+    border: 3px solid #0000cc;
+}
+
+.bloco-laranja {
+    background-color: #ffa500;
+    border: 3px solid #cc8400;
+}
+
+.bloco-amarelo {
+    background-color: #ffff00;
+    border: 3px solid #cccc00;
+}
+
+.bloco-verde {
+    background-color: #00ff00;
+    border: 3px solid #00cc00;
+}
+
+.bloco-roxo {
+    background-color: #800080;
+    border: 3px solid #660066;
+}
+
+.bloco-vermelho {
+    background-color: #ff0000;
+    border: 3px solid #cc0000;
+}
