@@ -19,6 +19,53 @@
     box-shadow: none; 
 }
 
+/* Estilos para o Contêiner da Fila de Próximas Peças */
+#next-pieces-container {
+    position: absolute;
+    top: 50px;
+    right: 50px; 
+    width: 150px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+#next-queue {
+    display: flex;
+    flex-direction: column; /* Peças empilhadas verticalmente */
+    align-items: center;
+    gap: 10px; 
+}
+
+/* Estilos para o Contêiner de Cada Peça Individual (Previsão) */
+.peca-preview {
+    padding: 5px;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 3px;
+}
+
+/* Estilos para a Mini Tabela (o formato da peça) */
+.mini-peca-table {
+    border-collapse: collapse;
+    margin: 0;
+    padding: 0;
+}
+
+.mini-peca-table td {
+    width: 15px; /* Tamanho reduzido para as células de pré-visualização */
+    height: 15px;
+    border: 1px solid #333;
+    box-shadow: none !important; 
+}
+
+.celula-mini-vazia {
+    background-color: #1a1a1a;
+    border: 1px solid #1a1a1a; 
+}
 
 /* Estilo Base para todos os Blocos: Efeito de levantamento e brilho */
 .bloco-ciano, .bloco-azul, .bloco-laranja, .bloco-amarelo, .bloco-verde, .bloco-roxo, .bloco-vermelho {
