@@ -1,30 +1,42 @@
-#tabuleiro-tetris {
-    border-collapse: collapse;
-    /* Adiciona uma pequena sombra ao tabuleiro em si para fixá-lo */
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.9); 
+/* Global styles for centering */
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #0a0a0a;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* Garante que o conteúdo não ultrapasse o limite da viewport, eliminando o scroll vertical */
+    min-height: 100vh;
+    overflow-y: hidden; 
 }
 
-#tabuleiro-tetris td {
-    width: 30px; 
-    height: 30px; 
-    border: 1px solid #777;
-    transition: background-color 0.1s ease; 
+.game-container {
+    display: flex;
+    align-items: flex-start;
+    gap: 50px;
+    padding: 20px;
+    justify-content: center;
 }
 
-.celula-vazia {
-    /* Fundo escuro do jogo */
-    background-color: #1a1a1a; 
-    border: 1px solid #333; 
-    /* Garante que células vazias não tenham profundidade */
-    box-shadow: none; 
+.player-game {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
 }
 
-/* Estilos para o Contêiner da Fila de Próximas Peças */
-#next-pieces-container {
-    position: absolute;
-    top: 50px;
-    right: 50px; 
-    width: 150px;
+.left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* ------------------------------------------- */
+/* PLAYER CONTAINER: LARGURA DIMINUÍDA PARA 100px */
+/* ------------------------------------------- */
+.player-container {
+    width: 100px; 
     padding: 10px;
     border: 2px solid #555;
     background-color: #222;
@@ -33,9 +45,75 @@
     border-radius: 5px;
 }
 
-#next-queue {
+/* ------------------------------------------- */
+/* HOLD CONTAINER: LARGURA DIMINUÍDA PARA 100px */
+/* ------------------------------------------- */
+.hold-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+/* Corrigido para ambos os players */
+#player1-hold-display, #player2-hold-display {
+    min-height: 80px;
     display: flex;
-    flex-direction: column; /* Peças empilhadas verticalmente */
+    align-items: center;
+    justify-content: center;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 3px;
+    margin-top: 10px;
+}
+
+.hold-placeholder {
+    color: #666;
+    font-size: 10px; 
+    padding: 2px;
+}
+
+/* CORREÇÃO E REDUÇÃO DO TAMANHO DO BOARD (tabuleiro-tetris) */
+#player1-tabuleiro-tetris,
+#player2-tabuleiro-tetris {
+    border-collapse: collapse;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.9); 
+}
+
+#player1-tabuleiro-tetris td,
+#player2-tabuleiro-tetris td {
+    width: 30px; /* REDUZIDO de 35px para 30px */
+    height: 30px; /* REDUZIDO de 35px para 30px */
+    border: 1px solid #777;
+    transition: background-color 0.1s ease; 
+}
+
+.celula-vazia {
+    background-color: #1a1a1a; 
+    border: 1px solid #333; 
+    box-shadow: none; 
+}
+
+/* ------------------------------------------- */
+/* NEXT PIECES: LARGURA DIMINUÍDA PARA 100px */
+/* ------------------------------------------- */
+#player1-next-pieces-container, #player2-next-pieces-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+/* Corrigido para ambos os players */
+#player1-next-queue, #player2-next-queue {
+    display: flex;
+    flex-direction: column; 
     align-items: center;
     gap: 10px; 
 }
@@ -56,7 +134,7 @@
 }
 
 .mini-peca-table td {
-    width: 15px; /* Tamanho reduzido para as células de pré-visualização */
+    width: 15px; 
     height: 15px;
     border: 1px solid #333;
     box-shadow: none !important; 
@@ -70,48 +148,151 @@
 /* Estilo Base para todos os Blocos: Efeito de levantamento e brilho */
 .bloco-ciano, .bloco-azul, .bloco-laranja, .bloco-amarelo, .bloco-verde, .bloco-roxo, .bloco-vermelho {
     position: relative; 
-    /* 1. Sombra Externa (Profundidade): Faz o bloco parecer "levantado" */
     box-shadow: 
-        0px 5px 8px rgba(0, 0, 0, 0.7), /* Sombra escura grande na base */
-        -2px -2px 3px rgba(255, 255, 255, 0.4) inset; /* Brilho na borda superior/esquerda */
-    
-    /* Remove a borda padrão da célula para usar uma borda mais limpa */
+        0px 5px 8px rgba(0, 0, 0, 0.7), 
+        -2px -2px 3px rgba(255, 255, 255, 0.4) inset; 
     border: none !important;
 }
 
-/* Aplicação das Cores Específicas */
+/* Aplicação das Cores Específicas (mantidas) */
+.bloco-ciano { background-color: #00ffff; border: 3px solid #00cccc; }
+.bloco-azul { background-color: #0000ff; border: 3px solid #0000cc; }
+.bloco-laranja { background-color: #ffa500; border: 3px solid #cc8400; }
+.bloco-amarelo { background-color: #ffff00; border: 3px solid #cccc00; }
+.bloco-verde { background-color: #00ff00; border: 3px solid #00cc00; }
+.bloco-roxo { background-color: #800080; border: 3px solid #660066; }
+.bloco-vermelho { background-color: #ff0000; border: 3px solid #cc0000; }
 
-.bloco-ciano {
-    background-color: #00ffff;
-    border: 3px solid #00cccc; /* Borda um pouco mais escura para o contorno */
+/* Progress Bar Styles - Vertical */
+.progress-container {
+    width: 40px;
+    background-color: #222;
+    border: 2px solid #555;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
 }
 
-.bloco-azul {
-    background-color: #0000ff;
-    border: 3px solid #0000cc;
+.progress-bar {
+    width: 20px;
+    height: 600px; /* AJUSTADO de 700px para 600px */
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    transform: rotate(180deg); 
 }
 
-.bloco-laranja {
-    background-color: #ffa500;
-    border: 3px solid #cc8400;
+.progress-fill {
+    width: 100%;
+    background: #800080; 
+    height: 0%;
+    transition: height 0.5s ease-in-out;
+    border-radius: 10px;
+    position: relative;
+    transform: rotate(180deg); 
 }
 
-.bloco-amarelo {
-    background-color: #ffff00;
-    border: 3px solid #cccc00;
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer-vertical 2s infinite;
 }
 
-.bloco-verde {
-    background-color: #00ff00;
-    border: 3px solid #00cc00;
+@keyframes shimmer-vertical {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
 }
 
-.bloco-roxo {
-    background-color: #800080;
-    border: 3px solid #660066;
+@keyframes rainbow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
 }
 
-.bloco-vermelho {
-    background-color: #ff0000;
-    border: 3px solid #cc0000;
+/* Hide the progress text */
+.progress-text {
+    display: none;
+}
+
+/* ------------------------------------------- */
+/* SCORE CONTAINER: LARGURA DIMINUÍDA PARA 100px */
+/* ------------------------------------------- */
+.score-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+.player-name {
+    margin-top: 10px;
+}
+
+.player-name input {
+    width: 80px; 
+    padding: 8px;
+    border: 1px solid #555;
+    border-radius: 3px;
+    background-color: #1a1a1a;
+    color: white;
+    font-size: 16px;
+    text-align: center;
+    font-weight: bold;
+    cursor: default;
+}
+
+.player-name input:focus {
+    outline: none;
+    border-color: #800080;
+}
+
+.player-name input::placeholder {
+    color: #888;
+    font-size: 16px;
+}
+
+.score-display {
+    margin: 15px 0;
+}
+
+/* Corrigido para ambos os players */
+#player1-current-score, #player2-current-score {
+    font-size: 20px; 
+    font-weight: bold;
+    color: #800080;
+    text-shadow: 0 0 10px rgba(128, 0, 128, 0.5);
+}
+
+.stats-display {
+    margin-top: 10px;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 11px; 
+}
+
+.stat-label {
+    color: #ccc;
+}
+
+.stat-item span:last-child {
+    color: #800080;
+    font-weight: bold;
 }

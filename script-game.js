@@ -1,13 +1,39 @@
 const NUM_LINHAS = 20;
 const NUM_COLUNAS = 10;
-const TABULEIRO_ID = "tabuleiro-tetris";
 
-let estadoDoJogo = [];
-
-let pecaAtual;
+// Game state for both players
+const games = {
+    player1: {
+        tabuleiroId: "player1-tabuleiro-tetris",
+        estadoDoJogo: [],
+        pecaAtual: null,
+        sacolaDePecas: [],
+        pecaHold: null,
+        podeUsarHold: true,
+        progressAtual: 0,
+        pontuacaoAtual: 0,
+        linhasCompletadas: 0,
+        pecasUsadas: 0,
+        intervaloQueda: null,
+        isGameOver: false
+    },
+    player2: {
+        tabuleiroId: "player2-tabuleiro-tetris",
+        estadoDoJogo: [],
+        pecaAtual: null,
+        sacolaDePecas: [],
+        pecaHold: null,
+        podeUsarHold: true,
+        progressAtual: 0,
+        pontuacaoAtual: 0,
+        linhasCompletadas: 0,
+        pecasUsadas: 0,
+        intervaloQueda: null,
+        isGameOver: false
+    }
+};
 
 const PECAS = {
-    
     'I': {
         cor: 'ciano',
         matriz: [
@@ -17,7 +43,6 @@ const PECAS = {
             [0, 0, 0, 0]
         ]
     },
-    
     'J': {
         cor: 'azul',
         matriz: [
@@ -26,7 +51,6 @@ const PECAS = {
             [0, 0, 0]
         ]
     },
-    
     'L': {
         cor: 'laranja',
         matriz: [
@@ -35,7 +59,6 @@ const PECAS = {
             [0, 0, 0]
         ]
     },
-    
     'O': {
         cor: 'amarelo',
         matriz: [
@@ -43,7 +66,6 @@ const PECAS = {
             [1, 1]
         ]
     },
-    
     'S': {
         cor: 'verde',
         matriz: [
@@ -52,7 +74,6 @@ const PECAS = {
             [0, 0, 0]
         ]
     },
-    
     'T': {
         cor: 'roxo',
         matriz: [
@@ -61,7 +82,6 @@ const PECAS = {
             [0, 0, 0]
         ]
     },
-    
     'Z': {
         cor: 'vermelho',
         matriz: [
@@ -72,44 +92,33 @@ const PECAS = {
     }
 };
 
-let sacolaDePecas = [];
+// Global constants
+const PONTUACAO_MAXIMA = 99999999;
 
-
-function criarTabuleiro(){
+function criarTabuleiro(player) {
+    const tetrisBoard = document.getElementById(games[player].tabuleiroId);
     
-    const tetrisBoard = document.getElementById(TABULEIRO_ID)
-    
-    for ( let i = 0; i < NUM_LINHAS; i++){
-        
-        estadoDoJogo[i] = new Array(NUM_COLUNAS).fill(0);
+    for (let i = 0; i < NUM_LINHAS; i++) {
+        games[player].estadoDoJogo[i] = new Array(NUM_COLUNAS).fill(0);
 
         const linha = document.createElement('tr');
 
-        for ( let j = 0; j < NUM_COLUNAS; j++){
-            
+        for (let j = 0; j < NUM_COLUNAS; j++) {
             const celula = document.createElement('td');
-            
-            celula.id = 'celula-' + i + '-' + j;
+            celula.id = player + '-celula-' + i + '-' + j;
             celula.classList.add('celula-vazia');
-            
             linha.appendChild(celula);
         }
         
         tetrisBoard.appendChild(linha);
     }
-
 }
 
-
-function redesenharTabuleiro() {
+function redesenharTabuleiro(player) {
     for (let i = 0; i < NUM_LINHAS; i++) {
         for (let j = 0; j < NUM_COLUNAS; j++) {
-            
-            // Pega o valor (cor ou 0) do estado lógico
-            const cor = estadoDoJogo[i][j]; 
-            
-            // Chama sua função existente para pintar o elemento HTML
-            atualizarCelula(i, j, cor); 
+            const cor = games[player].estadoDoJogo[i][j]; 
+            atualizarCelula(player, i, j, cor); 
         }
     }
 }
@@ -119,7 +128,6 @@ function desenharMiniPeca(tipoPeca, containerElement) {
     const matriz = dadosDaPeca.matriz;
     const cor = dadosDaPeca.cor;
     
-    // Limpa o contêiner antes de desenhar
     containerElement.innerHTML = ''; 
     
     const miniTable = document.createElement('table');
@@ -133,8 +141,6 @@ function desenharMiniPeca(tipoPeca, containerElement) {
             if (matriz[r][c] === 1) {
                 celula.classList.add('bloco-' + cor);
             } else {
-                // Classe CSS separada para células vazias da pré-visualização,
-                // que pode ser diferente das células vazias do tabuleiro.
                 celula.classList.add('celula-mini-vazia');
             }
             linha.appendChild(celula);
@@ -145,50 +151,56 @@ function desenharMiniPeca(tipoPeca, containerElement) {
     containerElement.appendChild(miniTable);
 }
 
-
-function desenharProximasPecas() {
-    const nextQueueDiv = document.getElementById('next-queue');
+function desenharProximasPecas(player) {
+    const nextQueueDiv = document.getElementById(player + '-next-queue');
     if (!nextQueueDiv) return;
     
-    nextQueueDiv.innerHTML = ''; // Limpa a fila anterior
+    nextQueueDiv.innerHTML = '';
     
     const numPecasParaMostrar = 5; 
+    const proximasPecas = games[player].sacolaDePecas.slice(-numPecasParaMostrar);
     
-    // Pega as 5 últimas peças na sacola (que são as próximas a serem usadas pelo .pop()).
-    // O .slice(-5) pega os últimos 5 elementos do array, o que corresponde às 5 próximas peças.
-    const proximasPecas = sacolaDePecas.slice(-numPecasParaMostrar);
-    
-    for (const tipoPeca of proximasPecas.reverse()) { // Reverte apenas para desenhar na ordem correta (primeira no topo)
+    for (const tipoPeca of proximasPecas.reverse()) {
         const pecaContainer = document.createElement('div');
         pecaContainer.classList.add('peca-preview');
         
         desenharMiniPeca(tipoPeca, pecaContainer);
-        
         nextQueueDiv.appendChild(pecaContainer);
     }
 }
 
-function atualizarCelula(linha, coluna, cor){
+function desenharPecaHold(player) {
+    const holdDisplay = document.getElementById(player + '-hold-display');
+    if (!holdDisplay) return;
+    
+    holdDisplay.innerHTML = '';
+    
+    if (games[player].pecaHold) {
+        desenharMiniPeca(games[player].pecaHold, holdDisplay);
+    } else {
+        const placeholder = document.createElement('div');
+        placeholder.classList.add('hold-placeholder');
+        placeholder.textContent = player === 'player1' ? 'Press X to hold' : 'Press 0 to hold';
+        holdDisplay.appendChild(placeholder);
+    }
+}
 
-    const celula = document.getElementById('celula-' + linha + '-' + coluna);
+function atualizarCelula(player, linha, coluna, cor) {
+    const celula = document.getElementById(player + '-celula-' + linha + '-' + coluna);
 
-    if (celula){
+    if (celula) {
         celula.className = '';
         
-        if (cor === 'vazio' || cor === 0){
+        if (cor === 'vazio' || cor === 0) {
             celula.classList.add('celula-vazia');
-        }else{
+        } else {
             celula.classList.add('bloco-' + cor);
         }
     }
-    
 }
 
-function reabastecerSacola(){
-
+function reabastecerSacola(player) {
     const tiposDePecas = Object.keys(PECAS);
-
-    
     let novoConjunto = [...tiposDePecas];
 
     for (let i = novoConjunto.length - 1; i > 0; i--) {
@@ -196,159 +208,159 @@ function reabastecerSacola(){
         [novoConjunto[i], novoConjunto[j]] = [novoConjunto[j], novoConjunto[i]];
     }
 
-
-    sacolaDePecas.unshift(...novoConjunto);
-
+    games[player].sacolaDePecas.unshift(...novoConjunto);
 }
 
-function gerarNovaPeca(){
-
-    if(sacolaDePecas.length <= 7){
-        reabastecerSacola();
+function gerarNovaPeca(player) {
+    if (games[player].sacolaDePecas.length <= 7) {
+        reabastecerSacola(player);
     }
 
-    // A peça a ser usada é sempre a última do array (POP)
-    const tipoPeca = sacolaDePecas.pop();
-
+    const tipoPeca = games[player].sacolaDePecas.pop();
     const dadosDaPeca = PECAS[tipoPeca];
 
-    return{
+    return {
         linha: 0,
         coluna: Math.floor(NUM_COLUNAS/2) - Math.floor(dadosDaPeca.matriz.length/2),
         matriz: dadosDaPeca.matriz,
         cor: dadosDaPeca.cor
-    }
-
+    };
 }
 
-function desenharPeca(peca) {
-    
+function desenharPeca(player, peca) {
     for (let r = 0; r < peca.matriz.length; r++) {
-        
-        
         for (let c = 0; c < peca.matriz[r].length; c++) {
-            
-            
             if (peca.matriz[r][c] === 1) {
-                
-                
                 const linhaTabuleiro = peca.linha + r;
                 const colunaTabuleiro = peca.coluna + c;
                 
-                
                 if (linhaTabuleiro < NUM_LINHAS && colunaTabuleiro < NUM_COLUNAS) {
-                    
-                    
-                    atualizarCelula(linhaTabuleiro, colunaTabuleiro, peca.cor);
+                    atualizarCelula(player, linhaTabuleiro, colunaTabuleiro, peca.cor);
                 }
             }
         }
     }
 }
 
-
-function checarLinhasCompletas() {
+function checarLinhasCompletas(player) {
     let linhasRemovidas = 0;
     
-    // 1. Percorre o tabuleiro de baixo para cima (do fim ao começo)
-    // Isso garante que a remoção das linhas não afete o índice da próxima linha a ser verificada.
     for (let i = NUM_LINHAS - 1; i >= 0; i--) {
-        
-        // Verifica se a linha 'i' está cheia.
-        // O método 'every' verifica se CADA elemento na linha é diferente de 0/vazio.
-        const linhaEstaCompleta = estadoDoJogo[i].every(celula => celula !== 0);
+        const linhaEstaCompleta = games[player].estadoDoJogo[i].every(celula => celula !== 0);
         
         if (linhaEstaCompleta) {
-            
-            // LINHA COMPLETA ENCONTRADA!
             linhasRemovidas++;
-            
-            // 2. Remove a linha completa do estadoDoJogo (matriz lógica)
-            // O 'splice' remove a linha 'i'.
-            estadoDoJogo.splice(i, 1);
-            
-            // 3. Adiciona uma nova linha vazia no topo do array
-            // Isso simula o efeito de as linhas acima caírem.
+            games[player].estadoDoJogo.splice(i, 1);
             const novaLinhaVazia = new Array(NUM_COLUNAS).fill(0);
-            estadoDoJogo.unshift(novaLinhaVazia);
-
-            // Importante: Como removemos uma linha e todas as outras "caíram" 
-            // no array, precisamos re-checar a mesma posição 'i', 
-            // pois a linha que estava acima dela agora está em 'i'.
+            games[player].estadoDoJogo.unshift(novaLinhaVazia);
             i++; 
         }
     }
     
-    // 4. Se alguma linha foi removida, precisamos redesenhar todo o tabuleiro
     if (linhasRemovidas > 0) {
-        // Redesenha a tela para refletir as linhas limpas e caídas
-        redesenharTabuleiro();
-        
-        // **Ação de Jogo:** Aqui você pode atualizar a pontuação e o nível!
-        // atualizarPontuacao(linhasRemovidas);
+        redesenharTabuleiro(player);
+        atualizarBarraProgresso(player, linhasRemovidas);
+        adicionarPontuacao(player, linhasRemovidas);
     }
 }
 
-function fixarPeca(peca) {
+function fixarPeca(player, peca) {
     for (let r = 0; r < peca.matriz.length; r++) {
         for (let c = 0; c < peca.matriz[r].length; c++) {
-            
             if (peca.matriz[r][c] === 1) {
-                
                 const linhaTabuleiro = peca.linha + r;
                 const colunaTabuleiro = peca.coluna + c;
                 
-                // Garante que não estamos tentando fixar blocos que estão acima da área de jogo
                 if (linhaTabuleiro >= 0 && linhaTabuleiro < NUM_LINHAS && 
                     colunaTabuleiro >= 0 && colunaTabuleiro < NUM_COLUNAS) {
-                    
-                    // 1. Registra a cor (ou um código de cor) no estadoDoJogo.
-                    // Isso marca a célula como "ocupada" para a verificação de colisão.
-                    estadoDoJogo[linhaTabuleiro][colunaTabuleiro] = peca.cor; 
-                    
-                    // Opcional: Você pode querer redesenhar a célula aqui com 
-                    // uma classe CSS diferente para dar um efeito de "fixado".
+                    games[player].estadoDoJogo[linhaTabuleiro][colunaTabuleiro] = peca.cor; 
                 }
             }
         }
     }
     
-    // **PRÓXIMO PASSO:** Aqui deve vir a chamada para checar e limpar linhas!
-    checarLinhasCompletas(); 
+    checarLinhasCompletas(player); 
 }
 
-
-function iniciarNovaPeca() {
-    // Gera a próxima peça usando sua função existente
-    pecaAtual = gerarNovaPeca();
+function iniciarNovaPeca(player) {
+    games[player].pecaAtual = gerarNovaPeca(player);
+    incrementarPecasUsadas(player);
+    games[player].podeUsarHold = true;
+    desenharProximasPecas(player); 
     
-    // 2. NOVO: Atualiza a pré-visualização *após* pegar a peça.
-    desenharProximasPecas(); 
-    
-    // VERIFICAÇÃO DE FIM DE JOGO:
-    if (verificarColisao(pecaAtual.linha, pecaAtual.coluna, pecaAtual.matriz)) {
-        
-        clearInterval(intervaloQueda); // Para a gravidade
-        alert('Game Over! Sua pontuação será exibida aqui.');
-        
+    if (verificarColisao(player, games[player].pecaAtual.linha, games[player].pecaAtual.coluna, games[player].pecaAtual.matriz)) {
+        clearInterval(games[player].intervaloQueda);
+        games[player].isGameOver = true;
+        const playerName = document.getElementById(player + '-name-input').value || player;
+        alert(`Game Over!\nPlayer: ${playerName}\nFinal Score: ${games[player].pontuacaoAtual.toLocaleString()}\nLines: ${games[player].linhasCompletadas}\nPieces: ${games[player].pecasUsadas}`);
     } else {
-        desenharPeca(pecaAtual);
+        desenharPeca(player, games[player].pecaAtual);
     }
 }
 
+function segurarPeca(player) {
+    if (!games[player].podeUsarHold || !games[player].pecaAtual) return;
+    
+    limparPeca(player, games[player].pecaAtual);
+    const pecaAtualTipo = encontrarTipoPeca(games[player].pecaAtual);
+    
+    if (games[player].pecaHold) {
+        const dadosDaPeca = PECAS[games[player].pecaHold];
+        games[player].pecaAtual = {
+            linha: 0,
+            coluna: Math.floor(NUM_COLUNAS/2) - Math.floor(dadosDaPeca.matriz.length/2),
+            matriz: dadosDaPeca.matriz,
+            cor: dadosDaPeca.cor
+        };
+        games[player].pecaHold = pecaAtualTipo;
+    } else {
+        games[player].pecaHold = pecaAtualTipo;
+        games[player].pecaAtual = gerarNovaPeca(player);
+    }
+    
+    games[player].podeUsarHold = false;
+    desenharPecaHold(player);
+    desenharProximasPecas(player);
+    
+    if (!verificarColisao(player, games[player].pecaAtual.linha, games[player].pecaAtual.coluna, games[player].pecaAtual.matriz)) {
+        desenharPeca(player, games[player].pecaAtual);
+    }
+}
 
+function encontrarTipoPeca(peca) {
+    for (const [tipo, dados] of Object.entries(PECAS)) {
+        if (dados.cor === peca.cor) {
+            let matrizOriginal = dados.matriz;
+            let matrizAtual = peca.matriz;
+            
+            for (let rotacao = 0; rotacao < 4; rotacao++) {
+                if (matrizesIguais(matrizOriginal, matrizAtual)) {
+                    return tipo;
+                }
+                matrizOriginal = rotacionarMatriz(matrizOriginal);
+            }
+        }
+    }
+    return null;
+}
 
+function matrizesIguais(matriz1, matriz2) {
+    if (matriz1.length !== matriz2.length) return false;
+    for (let i = 0; i < matriz1.length; i++) {
+        if (matriz1[i].length !== matriz2[i].length) return false;
+        for (let j = 0; j < matriz1[i].length; j++) {
+            if (matriz1[i][j] !== matriz2[i][j]) return false;
+        }
+    }
+    return true;
+}
 
 function rotacionarMatriz(matriz) {
-    const N = matriz.length; // O tamanho da matriz (ex: 3 ou 4)
-    // Cria uma nova matriz vazia para armazenar o resultado rotacionado
+    const N = matriz.length;
     const novaMatriz = matriz.map(linha => new Array(N).fill(0));
 
-    // A lógica de rotação 90 graus: nova_matriz[c][r] = matriz[N - 1 - r][c]
-    for (let r = 0; r < N; r++) { // r = linha antiga
-        for (let c = 0; c < N; c++) { // c = coluna antiga
-            // A coluna antiga 'c' vira a linha nova 'c'
-            // A linha antiga 'r' vira a coluna nova, invertida (N - 1 - r)
+    for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
             novaMatriz[c][N - 1 - r] = matriz[r][c];
         }
     }
@@ -356,8 +368,7 @@ function rotacionarMatriz(matriz) {
     return novaMatriz;
 }
 
-function limparPeca(peca) {
-    // Percorre a matriz da peça, mas pinta as células no tabuleiro como 'vazio'
+function limparPeca(player, peca) {
     for (let r = 0; r < peca.matriz.length; r++) {
         for (let c = 0; c < peca.matriz[r].length; c++) {
             if (peca.matriz[r][c] === 1) {
@@ -366,185 +377,299 @@ function limparPeca(peca) {
                 
                 if (linhaTabuleiro >= 0 && linhaTabuleiro < NUM_LINHAS && 
                     colunaTabuleiro >= 0 && colunaTabuleiro < NUM_COLUNAS) {
-                    
-                    // Chama atualizarCelula para pintar a célula como 'vazio'
-                    atualizarCelula(linhaTabuleiro, colunaTabuleiro, 'vazio');
+                    atualizarCelula(player, linhaTabuleiro, colunaTabuleiro, 'vazio');
                 }
             }
         }
     }
 }
 
-function rotacionarPeca(peca) {
-    
-    // 1. Calcula a nova matriz rotacionada
+function rotacionarPeca(player, peca) {
     const novaMatriz = rotacionarMatriz(peca.matriz);
     
-    // 2. Teste de Colisão: verifica se o NOVO FORMATO (novaMatriz) cabe na posição ATUAL
-    if (!verificarColisao(peca.linha, peca.coluna, novaMatriz)) { 
-        
-        // Se NÃO houver colisão, aplicamos a rotação:
-        limparPeca(peca);
-        peca.matriz = novaMatriz; // Substitui o formato
-        desenharPeca(peca);
+    if (!verificarColisao(player, peca.linha, peca.coluna, novaMatriz)) { 
+        limparPeca(player, peca);
+        peca.matriz = novaMatriz;
+        desenharPeca(player, peca);
     }
-    // Se houver colisão, a rotação é bloqueada.
 }
 
-function verificarColisao(novaLinha, novaColuna, novaMatriz) {
-    
-    // Percorre a matriz (o formato) da peça
+function verificarColisao(player, novaLinha, novaColuna, novaMatriz) {
     for (let r = 0; r < novaMatriz.length; r++) {
         for (let c = 0; c < novaMatriz[r].length; c++) {
-            
-            // Verifica apenas os blocos ativos da peça
             if (novaMatriz[r][c] === 1) {
-                
-                // Calcula a posição absoluta no tabuleiro
                 const linhaTabuleiro = novaLinha + r;
                 const colunaTabuleiro = novaColuna + c;
                 
-                // --- 1. VERIFICAÇÃO DE LIMITES (PAREDES E SOLO) ---
-                
-                // Colisão com o Solo (Limite Inferior)
                 if (linhaTabuleiro >= NUM_LINHAS) {
-                    return true; // Colisão com o solo!
+                    return true;
                 }
                 
-                // Colisão com a Parede Esquerda
                 if (colunaTabuleiro < 0) {
-                    return true; // Colisão com a parede esquerda!
+                    return true;
                 }
                 
-                // Colisão com a Parede Direita
                 if (colunaTabuleiro >= NUM_COLUNAS) {
-                    return true; // Colisão com a parede direita!
+                    return true;
                 }
                 
-                // Nota: Não verificamos o limite superior (linhaTabuleiro < 0), 
-                // pois as peças começam em 0 e podem estar parcialmente fora
-                // na parte de cima (o que é normal).
-                
-                // --- 2. VERIFICAÇÃO DE PEÇAS FIXADAS (COLISÃO INTERNA) ---
-                
-                // Verifica se a célula no tabuleiro (estadoDoJogo) já está ocupada (valor != 0/vazio)
-                // É essencial checar se a linha está dentro do limite superior (>= 0) antes de acessar o array!
-                if (linhaTabuleiro >= 0 && estadoDoJogo[linhaTabuleiro][colunaTabuleiro] !== 0) {
-                    return true; // Colisão com outra peça!
+                if (linhaTabuleiro >= 0 && games[player].estadoDoJogo[linhaTabuleiro][colunaTabuleiro] !== 0) {
+                    return true;
                 }
             }
         }
     }
     
-    // Se nenhum bloco ativo colidiu, o movimento é seguro
     return false;
 }
 
-
-
-function moverPeca(peca, sentido) {
-    // Calcula a nova coluna
+function moverPeca(player, peca, sentido) {
     const novaColuna = peca.coluna + sentido;
     
- 
-    
-    // O teste de colisão é feito na posição ATUAL da linha, na NOVA coluna e com a matriz ATUAL.
-    // Usamos peca.linha (a linha atual) e novaColuna
-    if (!verificarColisao(peca.linha, novaColuna, peca.matriz)) {
-        
-        // Se NÃO houver colisão, limpamos, movemos e desenhamos:
-        limparPeca(peca);
-        peca.coluna = novaColuna; // Atualiza a posição
-        desenharPeca(peca);
+    if (!verificarColisao(player, peca.linha, novaColuna, peca.matriz)) {
+        limparPeca(player, peca);
+        peca.coluna = novaColuna;
+        desenharPeca(player, peca);
     } 
-    // Se houver colisão, a função termina e a peça fica onde está.
 }
 
-
-
-let intervaloQueda; 
-
-function cairPeca(peca) {
-    // 1. Testa a Colisão na próxima linha (peca.linha + 1)
+function cairPeca(player, peca) {
     const novaLinha = peca.linha + 1;
     
-    // Testa a colisão. Se a próxima linha for segura, move a peça.
-    if (!verificarColisao(novaLinha, peca.coluna, peca.matriz)) {
-        
-        // MOVIMENTO SEGURO:
-        limparPeca(peca);     // 1. Apaga a peça da posição atual
-        peca.linha = novaLinha; // 2. Atualiza a posição da peça
-        desenharPeca(peca);     // 3. Desenha a peça na nova posição
-        
-        return true; // Peça ainda está caindo
-        
+    if (!verificarColisao(player, novaLinha, peca.coluna, peca.matriz)) {
+        limparPeca(player, peca);
+        peca.linha = novaLinha;
+        desenharPeca(player, peca);
+        return true;
     } else {
-        
-        // COLISÃO: A peça precisa ser FIXADA
-        fixarPeca(peca);
-        
-        // 4. Cria uma nova peça e continua o jogo
-        iniciarNovaPeca();
-        
-        return false; // Peça foi fixada
+        fixarPeca(player, peca);
+        iniciarNovaPeca(player);
+        return false;
     }
 }
-function iniciarGravidade() {
-    // 500ms é um bom ponto de partida, mas a velocidade deve aumentar com a pontuação.
+
+function hardDrop(player, peca) {
+    while (!verificarColisao(player, peca.linha + 1, peca.coluna, peca.matriz)) {
+        limparPeca(player, peca);
+        peca.linha++;
+        desenharPeca(player, peca);
+    }
+    fixarPeca(player, peca);
+    iniciarNovaPeca(player);
+}
+
+function iniciarGravidade(player) {
     const velocidadeEmMilissegundos = 500; 
     
-    intervaloQueda = setInterval(() => {
-        // A cada intervalo, chamamos a função de queda
-        cairPeca(pecaAtual); 
+    games[player].intervaloQueda = setInterval(() => {
+        if (!games[player].isGameOver && games[player].pecaAtual) {
+            cairPeca(player, games[player].pecaAtual); 
+        }
     }, velocidadeEmMilissegundos);
 }
 
-function lidarComInput(evento) {
-    if (!pecaAtual) return; // Se não houver peça, não faz nada
+// Progress bar functions
+function atualizarBarraProgresso(player, linhasCompletas) {
+    let progressGanho = 0;
     
-    // Você pode usar o 'input' para rotacionar, mover para os lados ou descer
-    switch (evento.key) {
-        case 'ArrowUp': // Padrão clássico de Tetris para rotação
-        case 'x':
-        case 'X':
-            rotacionarPeca(pecaAtual);
-            break;
-            
-        case 'ArrowLeft':
-            // Lógica para mover para a esquerda
-            moverPeca(pecaAtual, -1); 
-            break;
-            
-        case 'ArrowRight':
-            // Lógica para mover para a direita
-            moverPeca(pecaAtual, 1); 
-            break;
-
-        case 'ArrowDown':
-            // Lógica para queda suave (soft drop)
-            cairPeca(pecaAtual);
-
-            break;
+    if (linhasCompletas === 1) {
+        progressGanho = 10;
+    } else if (linhasCompletas > 1) {
+        progressGanho = 10 + ((linhasCompletas - 1) * 5);
+    }
+    
+    games[player].progressAtual += progressGanho;
+    
+    if (games[player].progressAtual > 100) {
+        games[player].progressAtual = 100;
+    }
+    
+    const progressFill = document.getElementById(player + '-progress-fill');
+    
+    if (progressFill) {
+        progressFill.style.height = games[player].progressAtual + '%';
+        
+        if (games[player].progressAtual >= 100) {
+            progressFill.style.animation = 'none';
+            progressFill.style.background = 'linear-gradient(180deg, #800080, #ff00ff, #8000ff, #400080)';
+            progressFill.style.animation = 'rainbow 1s infinite';
+        }
     }
 }
 
+function resetarBarraProgresso(player) {
+    games[player].progressAtual = 0;
+    const progressFill = document.getElementById(player + '-progress-fill');
+    
+    if (progressFill) {
+        progressFill.style.height = '0%';
+        progressFill.style.background = '#800080';
+        progressFill.style.animation = '';
+    }
+}
 
+// Score functions
+function calcularPontuacao(linhasCompletadas, pecasUsadas) {
+    let pontuacao = linhasCompletadas * pecasUsadas * 100;
+    
+    if (pontuacao > PONTUACAO_MAXIMA) {
+        pontuacao = PONTUACAO_MAXIMA;
+    }
+    
+    return pontuacao;
+}
 
+function atualizarDisplayPontuacao(player) {
+    const scoreElement = document.getElementById(player + '-current-score');
+    const linesElement = document.getElementById(player + '-lines-cleared');
+    const piecesElement = document.getElementById(player + '-pieces-used');
+    
+    if (scoreElement) {
+        scoreElement.textContent = games[player].pontuacaoAtual.toLocaleString();
+    }
+    
+    if (linesElement) {
+        linesElement.textContent = games[player].linhasCompletadas;
+    }
+    
+    if (piecesElement) {
+        piecesElement.textContent = games[player].pecasUsadas;
+    }
+}
+
+function adicionarPontuacao(player, novasLinhasCompletadas) {
+    games[player].linhasCompletadas += novasLinhasCompletadas;
+    games[player].pontuacaoAtual = calcularPontuacao(games[player].linhasCompletadas, games[player].pecasUsadas);
+    atualizarDisplayPontuacao(player);
+}
+
+function incrementarPecasUsadas(player) {
+    games[player].pecasUsadas++;
+    games[player].pontuacaoAtual = calcularPontuacao(games[player].linhasCompletadas, games[player].pecasUsadas);
+    atualizarDisplayPontuacao(player);
+}
+
+function resetarPontuacao(player) {
+    games[player].pontuacaoAtual = 0;
+    games[player].linhasCompletadas = 0;
+    games[player].pecasUsadas = 0;
+    atualizarDisplayPontuacao(player);
+}
+
+// Input handling
+function lidarComInput(evento) {
+    // Player 1 controls: WASD + Q (rotate) + X (hold) + Z (hard drop)
+    if (evento.key === 'w' || evento.key === 'W') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            rotacionarPeca('player1', games.player1.pecaAtual);
+        }
+    }
+    
+    if (evento.key === 'a' || evento.key === 'A') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            moverPeca('player1', games.player1.pecaAtual, -1);
+        }
+    }
+    
+    if (evento.key === 's' || evento.key === 'S') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            cairPeca('player1', games.player1.pecaAtual);
+        }
+    }
+    
+    if (evento.key === 'd' || evento.key === 'D') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            moverPeca('player1', games.player1.pecaAtual, 1);
+        }
+    }
+    
+    if (evento.key === 'q' || evento.key === 'Q') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            rotacionarPeca('player1', games.player1.pecaAtual);
+        }
+    }
+    
+    if (evento.key === 'x' || evento.key === 'X') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            segurarPeca('player1');
+        }
+    }
+    
+    if (evento.key === 'z' || evento.key === 'Z') {
+        if (games.player1.pecaAtual && !games.player1.isGameOver) {
+            hardDrop('player1', games.player1.pecaAtual);
+        }
+    }
+    
+    // Player 2 controls: Arrow keys + ; (rotate) + 0 (hold) + . (hard drop)
+    if (evento.key === 'ArrowUp') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            rotacionarPeca('player2', games.player2.pecaAtual);
+        }
+    }
+    
+    if (evento.key === 'ArrowLeft') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            moverPeca('player2', games.player2.pecaAtual, -1);
+        }
+    }
+    
+    if (evento.key === 'ArrowDown') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            cairPeca('player2', games.player2.pecaAtual);
+        }
+    }
+    
+    if (evento.key === 'ArrowRight') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            moverPeca('player2', games.player2.pecaAtual, 1);
+        }
+    }
+    
+    if (evento.key === ';') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            rotacionarPeca('player2', games.player2.pecaAtual);
+        }
+    }
+    
+    if (evento.key === '0') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            segurarPeca('player2');
+        }
+    }
+    
+    if (evento.key === '.') {
+        if (games.player2.pecaAtual && !games.player2.isGameOver) {
+            hardDrop('player2', games.player2.pecaAtual);
+        }
+    }
+}
+
+// Initialize both games
 document.addEventListener('DOMContentLoaded', () => {
-
-    criarTabuleiro();
-
-    reabastecerSacola();
-
-    pecaAtual = gerarNovaPeca();
-    desenharPeca(pecaAtual)
-    desenharProximasPecas(); 
-
-    iniciarGravidade();
+    // Initialize Player 1
+    criarTabuleiro('player1');
+    reabastecerSacola('player1');
+    games.player1.pecaAtual = gerarNovaPeca('player1');
+    desenharPeca('player1', games.player1.pecaAtual);
+    desenharProximasPecas('player1');
+    desenharPecaHold('player1');
+    resetarBarraProgresso('player1');
+    resetarPontuacao('player1');
+    iniciarGravidade('player1');
+    
+    // Initialize Player 2
+    criarTabuleiro('player2');
+    reabastecerSacola('player2');
+    games.player2.pecaAtual = gerarNovaPeca('player2');
+    desenharPeca('player2', games.player2.pecaAtual);
+    desenharProximasPecas('player2');
+    desenharPecaHold('player2');
+    resetarBarraProgresso('player2');
+    resetarPontuacao('player2');
+    iniciarGravidade('player2');
 
     document.addEventListener('keydown', lidarComInput);
-
     
-    console.log('Tabuleiro gerado');
-    
+    console.log('Two-player Tetris initialized');
 });
