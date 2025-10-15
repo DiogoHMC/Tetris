@@ -669,6 +669,12 @@ document.addEventListener('DOMContentLoaded', () => {
     resetarPontuacao('player2');
     iniciarGravidade('player2');
 
+    // Substituir nomes automaticamente usando o localStorage
+    const p1Name = localStorage.getItem("player1Name") || "Player 1";
+    const p2Name = localStorage.getItem("player2Name") || "Player 2";
+    document.getElementById("player1-name-input").value = p1Name;
+    document.getElementById("player2-name-input").value = p2Name;
+
     document.addEventListener('keydown', lidarComInput);
     
     console.log('Two-player Tetris initialized');

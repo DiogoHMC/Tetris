@@ -1,11 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TetriFight - Menu</title>
+  <link rel="stylesheet" href="style-menu.css" />
 </head>
 <body>
-    
+  <div class="menu-container">
+    <img src="clashoftetris.png" alt="Clash of Tetris Logo" class="game-logo"/>
+    <button id="start-button">Iniciar Jogo</button>
+  </div>
+
+  <!-- Pop-up para nomes -->
+  <div class="popup" id="name-popup">
+    <div class="popup-content">
+      <h2>Nome dos Jogadores</h2>
+      <input type="text" id="player1-name" placeholder="Nome do Jogador 1" maxlength="15" required />
+      <input type="text" id="player2-name" placeholder="Nome do Jogador 2" maxlength="15" required />
+      <button id="confirm-names">Começar</button>
+    </div>
+  </div>
+
+  <script src="script-menu.js"></script>
 </body>
 </html>
