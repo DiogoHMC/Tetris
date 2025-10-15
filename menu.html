@@ -3,14 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>TetriFight - Menu</title>
+  <title>Clash Of Tetris</title>
   <link rel="stylesheet" href="style-menu.css" />
 </head>
 <body>
-  <div class="menu-container">
-    <img src="clashoftetris.png" alt="Clash of Tetris Logo" class="game-logo"/>
-    <button id="start-button">Iniciar Jogo</button>
-  </div>
+    <div class="menu-container">
+        <img src="clashoftetris.png" alt="Clash of Tetris Logo" class="game-logo"/>
+
+        <button id="start-button">Iniciar Jogo</button>
+
+        <div id="leaderboard">
+            <h2>Leaderboard</h2>
+            <table id="leaderboard-table">
+            <thead>
+                <tr>
+                <th>Nome</th>
+                <th>Pontuação</th>
+                <th>Data</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+            </table>
+        </div>
+    </div>
 
   <!-- Pop-up para nomes -->
   <div class="popup" id="name-popup">
@@ -23,5 +38,6 @@
   </div>
 
   <script src="script-menu.js"></script>
+  
 </body>
 </html>

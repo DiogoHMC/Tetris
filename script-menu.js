@@ -12,3 +12,22 @@ document.getElementById("confirm-names").addEventListener("click", () => {
 
   window.location.href = "game.html";
 });
+
+function carregarLeaderboard() {
+  const tabela = document.querySelector("#leaderboard-table tbody");
+  const leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+
+  leaderboard.forEach(entry => {
+    const linha = document.createElement("tr");
+
+    linha.innerHTML = `
+      <td>${entry.nome}</td>
+      <td>${entry.pontuacao}</td>
+      <td>${entry.dataHora}</td>
+    `;
+
+    tabela.appendChild(linha);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", carregarLeaderboard);

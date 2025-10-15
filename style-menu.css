@@ -89,3 +89,39 @@ body {
   height: auto;
   max-width: 400px;
 }
+
+#leaderboard {
+  background-color: #1f1f1f;
+  padding: 20px;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 600px;
+  color: white;
+  text-align: center;
+  box-shadow: 0 0 20px #00000070;
+}
+
+#leaderboard h2 {
+  margin-bottom: 15px;
+}
+
+#leaderboard table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+#leaderboard th,
+#leaderboard td {
+  padding: 10px;
+  text-align: center;
+  border-bottom: 1px solid #444;
+}
+
+#leaderboard th {
+  background-color: #333;
+}
+
+#leaderboard td {
+  background-color: #222;
+}

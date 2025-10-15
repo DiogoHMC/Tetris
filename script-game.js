@@ -93,7 +93,7 @@ const PECAS = {
 };
 
 // Global constants
-const PONTUACAO_MAXIMA = 99999999;
+const PONTUACAO_MAXIMA = 999999999;
 
 function criarTabuleiro(player) {
     const tetrisBoard = document.getElementById(games[player].tabuleiroId);
@@ -286,17 +286,49 @@ function iniciarNovaPeca(player) {
     games[player].pecaAtual = gerarNovaPeca(player);
     incrementarPecasUsadas(player);
     games[player].podeUsarHold = true;
-    desenharProximasPecas(player); 
-    
+    desenharProximasPecas(player);
+
+    // Se o jogador colidir logo ao gerar a peça → Game Over
     if (verificarColisao(player, games[player].pecaAtual.linha, games[player].pecaAtual.coluna, games[player].pecaAtual.matriz)) {
-        clearInterval(games[player].intervaloQueda);
-        games[player].isGameOver = true;
-        const playerName = document.getElementById(player + '-name-input').value || player;
-        alert(`Game Over!\nPlayer: ${playerName}\nFinal Score: ${games[player].pontuacaoAtual.toLocaleString()}\nLines: ${games[player].linhasCompletadas}\nPieces: ${games[player].pecasUsadas}`);
+        clearInterval(games.player1.intervaloQueda);
+        clearInterval(games.player2.intervaloQueda);
+
+        games.player1.isGameOver = true;
+        games.player2.isGameOver = true;
+
+        const losingPlayerName = document.getElementById(player + '-name-input').value || player;
+        alert(`Game Over!\n${losingPlayerName} perdeu!`);
+
+        finalizarJogo(); // encerra tudo e salva os dois jogadores
     } else {
         desenharPeca(player, games[player].pecaAtual);
     }
 }
+
+function finalizarJogo() {
+    const leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+
+    ['player1', 'player2'].forEach(p => {
+        const playerName = document.getElementById(p + '-name-input').value || p;
+        const finalScore = games[p].pontuacaoAtual;
+        const timestamp = new Date().toLocaleString();
+
+        leaderboard.push({
+            nome: playerName,
+            pontuacao: finalScore,
+            dataHora: timestamp
+        });
+    });
+
+    // Ordena e mantém os 10 melhores
+    leaderboard.sort((a, b) => b.pontuacao - a.pontuacao);
+    localStorage.setItem("leaderboard", JSON.stringify(leaderboard.slice(0, 10)));
+
+    // Redireciona imediatamente após salvar
+    window.location.href = "menu.html";
+}
+
+
 
 function segurarPeca(player) {
     if (!games[player].podeUsarHold || !games[player].pecaAtual) return;
