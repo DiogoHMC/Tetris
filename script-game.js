@@ -15,7 +15,9 @@ const games = {
         linhasCompletadas: 0,
         pecasUsadas: 0,
         intervaloQueda: null,
-        isGameOver: false
+        isGameOver: false,
+        level: 1,
+        velocidadeQueda: 1000,
     },
     player2: {
         tabuleiroId: "player2-tabuleiro-tetris",
@@ -29,7 +31,9 @@ const games = {
         linhasCompletadas: 0,
         pecasUsadas: 0,
         intervaloQueda: null,
-        isGameOver: false
+        isGameOver: false,
+        level: 1,
+        velocidadeQueda: 1000,
     }
 };
 
@@ -455,6 +459,17 @@ function verificarColisao(player, novaLinha, novaColuna, novaMatriz) {
     return false;
 }
 
+function aumentarGravidade(player) {
+    if (games[player].velocidadeQueda > 100) {
+        games[player].level++;
+        games[player].velocidadeQueda = Math.max(100, games[player].velocidadeQueda - 100); // acelera
+        clearInterval(games[player].intervaloQueda);
+        iniciarGravidade(player); // reinicia com nova velocidade
+        console.log(`Nível ${games[player].level} - Velocidade: ${games[player].velocidadeQueda}ms`);
+    }
+}
+
+
 function moverPeca(player, peca, sentido) {
     const novaColuna = peca.coluna + sentido;
     
@@ -491,14 +506,15 @@ function hardDrop(player, peca) {
 }
 
 function iniciarGravidade(player) {
-    const velocidadeEmMilissegundos = 500; 
-    
+    const velocidade = games[player].velocidadeQueda;
+
     games[player].intervaloQueda = setInterval(() => {
         if (!games[player].isGameOver && games[player].pecaAtual) {
-            cairPeca(player, games[player].pecaAtual); 
+            cairPeca(player, games[player].pecaAtual);
         }
-    }, velocidadeEmMilissegundos);
+    }, velocidade);
 }
+
 
 // Progress bar functions
 function atualizarBarraProgresso(player, linhasCompletas) {
@@ -710,4 +726,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', lidarComInput);
     
     console.log('Two-player Tetris initialized');
+
+    setInterval(() => {
+        aumentarGravidade('player1');
+        aumentarGravidade('player2');
+    }, 15000);
 });
