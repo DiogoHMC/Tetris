@@ -296,3 +296,18 @@ body {
     color: #800080;
     font-weight: bold;
 }
+
+.ghost {
+  opacity: 0.2;
+  border: 1px solid white;
+  background-color: white;
+}
+
+.player-info {
+    margin-top: 6px;
+    font-size: 14px;
+    color: #ddd;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

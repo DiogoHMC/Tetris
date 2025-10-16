@@ -232,18 +232,21 @@ function gerarNovaPeca(player) {
 }
 
 function desenharPeca(player, peca) {
-    for (let r = 0; r < peca.matriz.length; r++) {
-        for (let c = 0; c < peca.matriz[r].length; c++) {
-            if (peca.matriz[r][c] === 1) {
-                const linhaTabuleiro = peca.linha + r;
-                const colunaTabuleiro = peca.coluna + c;
-                
-                if (linhaTabuleiro < NUM_LINHAS && colunaTabuleiro < NUM_COLUNAS) {
-                    atualizarCelula(player, linhaTabuleiro, colunaTabuleiro, peca.cor);
-                }
-            }
+  limparGhostPiece(player);
+  desenharGhostPiece(player, peca); // ← antes da peça real
+
+  for (let r = 0; r < peca.matriz.length; r++) {
+    for (let c = 0; c < peca.matriz[r].length; c++) {
+      if (peca.matriz[r][c] === 1) {
+        const linhaTabuleiro = peca.linha + r;
+        const colunaTabuleiro = peca.coluna + c;
+
+        if (linhaTabuleiro < NUM_LINHAS && colunaTabuleiro < NUM_COLUNAS) {
+          atualizarCelula(player, linhaTabuleiro, colunaTabuleiro, peca.cor);
         }
+      }
     }
+  }
 }
 
 function checarLinhasCompletas(player) {
@@ -523,7 +526,7 @@ function atualizarBarraProgresso(player, linhasCompletas) {
     if (linhasCompletas === 1) {
         progressGanho = 10;
     } else if (linhasCompletas > 1) {
-        progressGanho = 10 + ((linhasCompletas - 1) * 5);
+        progressGanho = 20 + ((linhasCompletas - 1) * 5);
     }
     
     games[player].progressAtual += progressGanho;
@@ -541,6 +544,12 @@ function atualizarBarraProgresso(player, linhasCompletas) {
             progressFill.style.animation = 'none';
             progressFill.style.background = 'linear-gradient(180deg, #800080, #ff00ff, #8000ff, #400080)';
             progressFill.style.animation = 'rainbow 1s infinite';
+            
+            // RESETAR barra após ataque
+            
+            setTimeout(() => {
+                resetarBarraProgresso(player);
+            }, 300);
         }
     }
 }
@@ -603,6 +612,41 @@ function resetarPontuacao(player) {
     games[player].pecasUsadas = 0;
     atualizarDisplayPontuacao(player);
 }
+
+function desenharGhostPiece(player, peca) {
+  const ghost = JSON.parse(JSON.stringify(peca)); // cópia da peça
+
+  // Desce até colidir
+  while (!verificarColisao(player, ghost.linha + 1, ghost.coluna, ghost.matriz)) {
+    ghost.linha++;
+  }
+
+  for (let r = 0; r < ghost.matriz.length; r++) {
+    for (let c = 0; c < ghost.matriz[r].length; c++) {
+      if (ghost.matriz[r][c] === 1) {
+        const linhaTabuleiro = ghost.linha + r;
+        const colunaTabuleiro = ghost.coluna + c;
+
+        const celula = document.getElementById(`${player}-celula-${linhaTabuleiro}-${colunaTabuleiro}`);
+        if (celula && !celula.classList.contains('bloco-' + peca.cor)) {
+          celula.classList.add('ghost');
+        }
+      }
+    }
+  }
+}
+
+function limparGhostPiece(player) {
+  for (let i = 0; i < NUM_LINHAS; i++) {
+    for (let j = 0; j < NUM_COLUNAS; j++) {
+      const celula = document.getElementById(`${player}-celula-${i}-${j}`);
+      if (celula) {
+        celula.classList.remove('ghost');
+      }
+    }
+  }
+}
+
 
 // Input handling
 function lidarComInput(evento) {
@@ -730,5 +774,5 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
         aumentarGravidade('player1');
         aumentarGravidade('player2');
-    }, 15000);
+    }, 30000);
 });
