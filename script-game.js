@@ -18,6 +18,7 @@ const games = {
         isGameOver: false,
         level: 1,
         velocidadeQueda: 1000,
+        timeToNextAccel: 30,
     },
     player2: {
         tabuleiroId: "player2-tabuleiro-tetris",
@@ -34,6 +35,7 @@ const games = {
         isGameOver: false,
         level: 1,
         velocidadeQueda: 1000,
+        timeToNextAccel: 30,
     }
 };
 
@@ -518,41 +520,94 @@ function iniciarGravidade(player) {
     }, velocidade);
 }
 
+// Dispara o ataque: reduz 5s do timer do oponente e aplica efeito visual
+function attackOther(attacker) {
+    const target = attacker === 'player1' ? 'player2' : 'player1';
+    // reduz 5 segundos (não permitir negativo)
+    games[target].timeToNextAccel = Math.max(0, games[target].timeToNextAccel - 5);
+    // atualiza display do timer (elementos id: timer-player1 / timer-player2)
+    const timerEl = document.getElementById(`timer-${target}`);
+    if (timerEl) timerEl.textContent = games[target].timeToNextAccel;
+
+    // efeito visual: adiciona classe e remove após 1.5s (shake + borda)
+    const container = document.getElementById(target + '-game'); // id esperado: player1-game / player2-game
+    if (container) {
+        container.classList.add('under-attack');
+        setTimeout(() => container.classList.remove('under-attack'), 1500);
+    }
+
+    // Se o tempo chegar a 0, aplica a aceleração imediatamente e reseta o contador
+    if (games[target].timeToNextAccel === 0) {
+        aumentarGravidade(target);          // função já existente que aumenta a gravidade/velocidade
+        games[target].timeToNextAccel = 30; // reseta (mudar se quiser outro reset)
+        if (timerEl) timerEl.textContent = games[target].timeToNextAccel;
+    }
+
+    console.log(`${attacker} atacou ${target} → timeToNextAccel agora ${games[target].timeToNextAccel}s`);
+}
+
+// Inicia os timers de contagem regressiva (1s)
+let accTimersInterval = null;
+function startAccelerationTimers() {
+    // Atualiza displays iniciais
+    const t1 = document.getElementById('timer-player1');
+    const t2 = document.getElementById('timer-player2');
+    if (t1) t1.textContent = games.player1.timeToNextAccel;
+    if (t2) t2.textContent = games.player2.timeToNextAccel;
+
+    if (accTimersInterval) clearInterval(accTimersInterval);
+    accTimersInterval = setInterval(() => {
+        ['player1', 'player2'].forEach(p => {
+            if (games[p].isGameOver) return;
+            if (games[p].timeToNextAccel > 0) {
+                games[p].timeToNextAccel--;
+                const timerEl = document.getElementById(`timer-${p}`);
+                if (timerEl) timerEl.textContent = games[p].timeToNextAccel;
+
+                // quando chega a 0 dispara a aceleração e reseta para 30
+                if (games[p].timeToNextAccel === 0) {
+                    aumentarGravidade(p);
+                    games[p].timeToNextAccel = 30;
+                    if (timerEl) timerEl.textContent = games[p].timeToNextAccel;
+                }
+            }
+        });
+    }, 1000);
+}
+
 
 // Progress bar functions
 function atualizarBarraProgresso(player, linhasCompletas) {
     let progressGanho = 0;
-    
-    if (linhasCompletas === 1) {
-        progressGanho = 10;
-    } else if (linhasCompletas > 1) {
-        progressGanho = 20 + ((linhasCompletas - 1) * 5);
-    }
-    
+    if (linhasCompletas === 1) progressGanho = 10;
+    else if (linhasCompletas > 1) progressGanho = 20 + ((linhasCompletas - 1) * 5);
+
     games[player].progressAtual += progressGanho;
-    
-    if (games[player].progressAtual > 100) {
-        games[player].progressAtual = 100;
-    }
-    
+    if (games[player].progressAtual > 100) games[player].progressAtual = 100;
+
     const progressFill = document.getElementById(player + '-progress-fill');
-    
     if (progressFill) {
         progressFill.style.height = games[player].progressAtual + '%';
-        
         if (games[player].progressAtual >= 100) {
+            // animação visual (opcional)
             progressFill.style.animation = 'none';
             progressFill.style.background = 'linear-gradient(180deg, #800080, #ff00ff, #8000ff, #400080)';
             progressFill.style.animation = 'rainbow 1s infinite';
-            
-            // RESETAR barra após ataque
-            
+
+            // Ataque: chama attackOther para afetar o oponente
+            attackOther(player);
+
+            // RESETAR barra após ataque (pequeno delay para visualizar)
             setTimeout(() => {
-                resetarBarraProgresso(player);
+                games[player].progressAtual = 0;
+                progressFill.style.height = '0%';
+                progressFill.style.background = ''; // restaura ao padrão
+                progressFill.style.animation = '';
             }, 300);
         }
     }
 }
+
 
 function resetarBarraProgresso(player) {
     games[player].progressAtual = 0;
@@ -770,7 +825,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', lidarComInput);
     
     console.log('Two-player Tetris initialized');
-
+    
+    startAccelerationTimers();
+    
     setInterval(() => {
         aumentarGravidade('player1');
         aumentarGravidade('player2');

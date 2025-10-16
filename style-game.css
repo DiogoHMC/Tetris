@@ -311,3 +311,44 @@ body {
     flex-direction: column;
     gap: 4px;
 }
+
+/* ====== Estilos para indicar ataque (adicionar ao final do style-game.css) ====== */
+
+.player-game {
+    position: relative; /* necessário para o badge */
+}
+
+/* efeito visual quando atacado */
+.player-game.under-attack {
+    box-shadow: 0 0 18px 4px rgba(255, 0, 0, 0.60), inset 0 0 30px rgba(255, 0, 0, 0.12);
+    border-radius: 8px;
+    transform-origin: center;
+    animation: attack-shake 0.6s ease-in-out;
+}
+
+/* badge 'ATACADO!' próximo à progress bar */
+.player-game.under-attack .progress-container::after {
+    content: "ATACADO!";
+    position: absolute;
+    right: 10px;
+    top: -10px;
+    background: linear-gradient(90deg, rgba(255,0,0,0.95), rgba(200,0,0,0.95));
+    color: white;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 6px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+    z-index: 50;
+    letter-spacing: 1px;
+    font-size: 12px;
+}
+
+/* shake animation */
+@keyframes attack-shake {
+    0% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-6px) rotate(-1deg); }
+    40% { transform: translateX(6px) rotate(1deg); }
+    60% { transform: translateX(-4px) rotate(-0.5deg); }
+    80% { transform: translateX(2px) rotate(0.3deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+}
