@@ -4,7 +4,13 @@
 const rooms = new Map()
 
 function generateRoomId() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
+  // Generate 4 character code (letters and numbers)
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  let result = ''
+  for (let i = 0; i < 4; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+  return result
 }
 
 // Clean up old rooms (older than 1 hour)
@@ -112,6 +118,21 @@ function handleStartGame(req, res) {
     room.player2.ready = true
   }
 
+  // If host (player1) clicks start and both players are in room, mark both as ready and start
+  const isHost = room.player1.name === playerName
+  if (isHost && room.player1 && room.player2 && !room.gameStarted) {
+    room.player1.ready = true
+    room.player2.ready = true
+    room.gameStarted = true
+    room.lastPoll = Date.now()
+    return res.json({
+      success: true,
+      gameStarted: true,
+      player1Name: room.player1.name,
+      player2Name: room.player2.name
+    })
+  }
+
   // Start game when both are ready
   if (room.player1.ready && room.player2.ready && !room.gameStarted) {
     room.gameStarted = true
@@ -124,7 +145,12 @@ function handleStartGame(req, res) {
     })
   }
 
-  return res.json({ success: true, waiting: true })
+  return res.json({ 
+    success: true, 
+    waiting: true,
+    player1Ready: room.player1.ready || false,
+    player2Ready: room.player2.ready || false
+  })
 }
 
 function handlePlayerMove(req, res) {

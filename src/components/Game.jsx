@@ -108,7 +108,7 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
       game1.handleKeyDown(e)
       game2.handleKeyDown(e)
     }
-  }, [isOnline, playerRole, game1, game2, socket, onReturnToMenu, saveLeaderboard])
+  }, [isOnline, playerRole, game1, game2, multiplayerClient, onReturnToMenu, saveLeaderboard])
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)

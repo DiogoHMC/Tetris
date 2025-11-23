@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Menu from './components/Menu'
+import MainMenu from './components/MainMenu'
 import Game from './components/Game'
 
 function App() {
@@ -24,7 +24,7 @@ function App() {
   return (
     <>
       {gameState === 'menu' ? (
-        <Menu onStartGame={startGame} />
+        <MainMenu onStartGame={startGame} />
       ) : (
         <Game 
           playerNames={playerNames} 
