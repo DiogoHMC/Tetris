@@ -1,0 +1,332 @@
+.game-container {
+    display: flex;
+    align-items: flex-start;
+    gap: 50px;
+    padding: 20px;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: #0e141b;
+    overflow-y: hidden;
+}
+
+.player-game {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+.player-game.inactive {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.player-container {
+    width: 100px; 
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+    user-select: none;
+}
+
+.hold-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+#player1-hold-display, #player2-hold-display {
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 3px;
+    margin-top: 10px;
+}
+
+.hold-placeholder {
+    color: #666;
+    font-size: 10px; 
+    padding: 2px;
+}
+
+#player1-tabuleiro-tetris,
+#player2-tabuleiro-tetris {
+    border-collapse: collapse;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.9);
+    user-select: none;
+}
+
+#player1-tabuleiro-tetris td,
+#player2-tabuleiro-tetris td {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #777;
+    transition: background-color 0.1s ease;
+    user-select: none;
+}
+
+.celula-vazia {
+    background-color: #1a1a1a; 
+    border: 1px solid #333; 
+    box-shadow: none; 
+}
+
+#player1-next-pieces-container, #player2-next-pieces-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+}
+
+#player1-next-queue, #player2-next-queue {
+    display: flex;
+    flex-direction: column; 
+    align-items: center;
+    gap: 10px; 
+}
+
+.peca-preview {
+    padding: 5px;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 3px;
+}
+
+.mini-peca-table {
+    border-collapse: collapse;
+    margin: 0;
+    padding: 0;
+}
+
+.mini-peca-table td {
+    width: 15px; 
+    height: 15px;
+    border: 1px solid #333;
+    box-shadow: none !important; 
+}
+
+.celula-mini-vazia {
+    background-color: #1a1a1a;
+    border: 1px solid #1a1a1a; 
+}
+
+.bloco-ciano, .bloco-azul, .bloco-laranja, .bloco-amarelo, .bloco-verde, .bloco-roxo, .bloco-vermelho {
+    position: relative; 
+    box-shadow: 
+        0px 5px 8px rgba(0, 0, 0, 0.7), 
+        -2px -2px 3px rgba(255, 255, 255, 0.4) inset; 
+    border: none !important;
+}
+
+.bloco-ciano { background-color: #00ffff; border: 3px solid #00cccc; }
+.bloco-azul { background-color: #0000ff; border: 3px solid #0000cc; }
+.bloco-laranja { background-color: #ffa500; border: 3px solid #cc8400; }
+.bloco-amarelo { background-color: #ffff00; border: 3px solid #cccc00; }
+.bloco-verde { background-color: #00ff00; border: 3px solid #00cc00; }
+.bloco-roxo { background-color: #800080; border: 3px solid #660066; }
+.bloco-vermelho { background-color: #ff0000; border: 3px solid #cc0000; }
+
+.progress-container {
+    width: 40px;
+    background-color: #222;
+    border: 2px solid #555;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.progress-bar {
+    width: 20px;
+    height: 600px;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    transform: rotate(180deg); 
+}
+
+.progress-fill {
+    width: 100%;
+    background: #800080; 
+    height: 0%;
+    transition: height 0.5s ease-in-out;
+    border-radius: 10px;
+    position: relative;
+    transform: rotate(180deg); 
+}
+
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer-vertical 2s infinite;
+}
+
+@keyframes shimmer-vertical {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+}
+
+@keyframes rainbow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.progress-text {
+    display: none;
+}
+
+.score-container {
+    width: 100px;
+    padding: 10px;
+    border: 2px solid #555;
+    background-color: #222;
+    color: white;
+    text-align: center;
+    border-radius: 5px;
+    user-select: none;
+}
+
+.player-name {
+    margin-top: 10px;
+}
+
+.player-name input {
+    width: 80px; 
+    padding: 8px;
+    border: 1px solid #555;
+    border-radius: 3px;
+    background-color: #1a1a1a;
+    color: white;
+    font-size: 16px;
+    text-align: center;
+    font-weight: bold;
+    cursor: default;
+    caret-color: transparent;
+    user-select: none;
+}
+
+.player-name input:focus {
+    outline: none;
+    border-color: #800080;
+    caret-color: transparent;
+}
+
+.player-name input::placeholder {
+    color: #888;
+    font-size: 16px;
+}
+
+.score-display {
+    margin: 15px 0;
+}
+
+#player1-current-score, #player2-current-score {
+    font-size: 20px; 
+    font-weight: bold;
+    color: #800080;
+    text-shadow: 0 0 10px rgba(128, 0, 128, 0.5);
+    user-select: none;
+}
+
+.stats-display {
+    margin-top: 10px;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 11px; 
+}
+
+.stat-label {
+    color: #ccc;
+}
+
+.stat-item span:last-child {
+    color: #800080;
+    font-weight: bold;
+}
+
+.ghost {
+  opacity: 0.2;
+  border: 1px solid white;
+  background-color: white;
+}
+
+.player-info {
+    margin-top: 6px;
+    font-size: 14px;
+    color: #ddd;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    user-select: none;
+}
+
+.player-game.under-attack {
+    box-shadow: 0 0 18px 4px rgba(255, 0, 0, 0.60), inset 0 0 30px rgba(255, 0, 0, 0.12);
+    border-radius: 8px;
+    transform-origin: center;
+    animation: attack-shake 0.6s ease-in-out;
+}
+
+.player-game.under-attack .progress-container::after {
+    content: "ATACADO!";
+    position: absolute;
+    right: 10px;
+    top: -10px;
+    background: linear-gradient(90deg, rgba(255,0,0,0.95), rgba(200,0,0,0.95));
+    color: white;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 6px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+    z-index: 50;
+    letter-spacing: 1px;
+    font-size: 12px;
+}
+
+@keyframes attack-shake {
+    0% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-6px) rotate(-1deg); }
+    40% { transform: translateX(6px) rotate(1deg); }
+    60% { transform: translateX(-4px) rotate(-0.5deg); }
+    80% { transform: translateX(2px) rotate(0.3deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+}
+
