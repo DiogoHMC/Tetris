@@ -1,7 +1,7 @@
 // src/components/MultiplayerSetup.jsx
 
 import { useState } from "react"
-import MultiplayerClient from "../game/multiplayer"
+import MultiplayerClient from "../utils/multiplayer"
 
 function MultiplayerSetup({ onStartGame, onBack }) {
   const [roomId, setRoomId] = useState("")
