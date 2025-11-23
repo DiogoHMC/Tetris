@@ -1,7 +1,7 @@
 // src/components/Game.jsx
 
 import { useEffect, useRef, useState } from "react"
-import MultiplayerClient from "../game/multiplayer"
+import MultiplayerClient from "../utils/multiplayer"
 
 function Game({ onBack, multiplayerConfig }) {
   const game1Ref = useRef(null)
