@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react'
-import { io } from 'socket.io-client'
+import { useState, useEffect, useCallback } from 'react'
 import './Menu.css'
 import logo from '/clashoftetris.png'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { MultiplayerClient } from '../utils/multiplayer'
 
 function Menu({ onStartGame }) {
   const [showPopup, setShowPopup] = useState(false)
@@ -12,81 +10,92 @@ function Menu({ onStartGame }) {
   const [leaderboard, setLeaderboard] = useState([])
   const [roomId, setRoomId] = useState('')
   const [joinRoomId, setJoinRoomId] = useState('')
-  const [socket, setSocket] = useState(null)
+  const [multiplayerClient, setMultiplayerClient] = useState(null)
 
   useEffect(() => {
     // Load leaderboard from localStorage
     const savedLeaderboard = JSON.parse(localStorage.getItem('leaderboard')) || []
     setLeaderboard(savedLeaderboard)
+  }, [])
 
-    // Initialize socket connection
-    const newSocket = io(API_URL, {
-      transports: ['websocket', 'polling']
-    })
-
-    newSocket.on('connect', () => {
-      console.log('Connected to server')
-    })
-
-    newSocket.on('roomCreated', (data) => {
-      setRoomId(data.roomId)
-      setShowPopup(true)
-    })
-
-    newSocket.on('roomJoined', (data) => {
-      setRoomId(data.roomId)
-      setShowPopup(true)
-    })
-
-    newSocket.on('gameStart', (data) => {
-      onStartGame(
-        { player1: data.player1Name, player2: data.player2Name },
-        data.roomId,
-        data.isHost
-      )
-    })
-
-    newSocket.on('error', (error) => {
-      alert(error.message || 'An error occurred')
-    })
-
-    setSocket(newSocket)
-
-    return () => {
-      newSocket.close()
-    }
-  }, [onStartGame])
-
-  const handleCreateRoom = () => {
+  const handleCreateRoom = async () => {
     if (!player1Name.trim()) {
-      alert('Please enter Player 1 name')
+      alert('Por favor, insira o nome do Jogador 1')
       return
     }
-    if (socket) {
-      socket.emit('createRoom', { playerName: player1Name.trim() })
+    
+    try {
+      const client = new MultiplayerClient(
+        null,
+        player1Name.trim(),
+        null,
+        (data) => {
+          onStartGame(
+            { player1: data.player1Name, player2: data.player2Name },
+            client.roomId,
+            true
+          )
+        },
+        (error) => {
+          alert('Erro: ' + error.message)
+        }
+      )
+      
+      const newRoomId = await client.createRoom()
+      setRoomId(newRoomId)
+      setMultiplayerClient(client)
+      setShowPopup(true)
+    } catch (error) {
+      alert('Não foi possível criar a sala. Tente novamente.')
     }
   }
 
-  const handleJoinRoom = () => {
+  const handleJoinRoom = async () => {
     if (!player2Name.trim()) {
-      alert('Please enter Player 2 name')
+      alert('Por favor, insira o nome do Jogador 2')
       return
     }
     if (!joinRoomId.trim()) {
-      alert('Please enter Room ID')
+      alert('Por favor, insira o ID da Sala')
       return
     }
-    if (socket) {
-      socket.emit('joinRoom', { 
-        roomId: joinRoomId.trim(), 
-        playerName: player2Name.trim() 
-      })
+    
+    try {
+      const client = new MultiplayerClient(
+        joinRoomId.trim(),
+        player2Name.trim(),
+        null,
+        (data) => {
+          onStartGame(
+            { player1: data.player1Name, player2: data.player2Name },
+            client.roomId,
+            false
+          )
+        },
+        (error) => {
+          alert('Erro: ' + error.message)
+        }
+      )
+      
+      await client.joinRoom(joinRoomId.trim())
+      setRoomId(joinRoomId.trim())
+      setMultiplayerClient(client)
+      setShowPopup(true)
+    } catch (error) {
+      alert('Não foi possível entrar na sala. Verifique o ID da sala.')
     }
   }
 
   const handleStartLocal = () => {
+    // Show popup to enter names for local game
+    setShowPopup(true)
+    setRoomId('local') // Mark as local game
+  }
+
+  const handleConfirmLocalNames = () => {
     const p1 = player1Name.trim() || 'Player 1'
     const p2 = player2Name.trim() || 'Player 2'
+    setShowPopup(false)
     onStartGame(
       { player1: p1, player2: p2 },
       null,
@@ -94,9 +103,23 @@ function Menu({ onStartGame }) {
     )
   }
 
-  const handleConfirmNames = () => {
-    if (socket && roomId) {
-      socket.emit('startGame', { roomId })
+  const handleConfirmNames = async () => {
+    if (!multiplayerClient || !roomId || roomId === 'local') {
+      return
+    }
+    
+    try {
+      // Try to start game, will poll until both players ready
+      const checkGameStart = async () => {
+        const started = await multiplayerClient.startGame()
+        if (!started) {
+          // Not started yet, check again in 500ms
+          setTimeout(checkGameStart, 500)
+        }
+      }
+      checkGameStart()
+    } catch (error) {
+      alert('Erro ao iniciar o jogo: ' + error.message)
     }
   }
 
@@ -171,7 +194,7 @@ function Menu({ onStartGame }) {
         </table>
       </div>
 
-      {showPopup && roomId && (
+      {showPopup && (
         <div className="popup" id="name-popup">
           <div className="popup-content">
             <h2>Nome dos Jogadores</h2>
@@ -193,9 +216,15 @@ function Menu({ onStartGame }) {
               maxLength={15}
               required
             />
-            <button id="confirm-names" onClick={handleConfirmNames}>
-              Começar
-            </button>
+            {roomId === 'local' ? (
+              <button id="confirm-names" onClick={handleConfirmLocalNames}>
+                Começar
+              </button>
+            ) : (
+              <button id="confirm-names" onClick={handleConfirmNames}>
+                Começar
+              </button>
+            )}
           </div>
         </div>
       )}

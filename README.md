@@ -109,6 +109,9 @@ Update `VITE_API_URL` in Vercel to point to your backend URL.
 - **0**: Hold piece
 - **.**: Hard drop
 
+### General
+- **ESC**: Exit game and return to menu
+
 ## How to Play Online
 
 1. **Host**: Click "Criar Sala" and share the Room ID

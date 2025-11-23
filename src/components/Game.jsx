@@ -1,80 +1,104 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { io } from 'socket.io-client'
 import './Game.css'
 import { useGameLogic } from '../hooks/useGameLogic'
 import { PECAS, NUM_LINHAS, NUM_COLUNAS } from '../utils/constants'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { MultiplayerClient } from '../utils/multiplayer'
 
 function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
-  const [socket, setSocket] = useState(null)
-  const [isOnline, setIsOnline] = useState(!!roomId)
+  const [multiplayerClient, setMultiplayerClient] = useState(null)
+  const [isOnline, setIsOnline] = useState(!!roomId && roomId !== 'local')
   const [playerRole, setPlayerRole] = useState(isHost ? 'player1' : 'player2')
   
   const game1 = useGameLogic('player1', playerNames.player1 || 'Player 1', !isOnline || playerRole === 'player1')
   const game2 = useGameLogic('player2', playerNames.player2 || 'Player 2', !isOnline || playerRole === 'player2')
 
   useEffect(() => {
-    if (roomId) {
-      const newSocket = io(API_URL, {
-        transports: ['websocket', 'polling']
-      })
-
-      newSocket.on('connect', () => {
-        console.log('Connected to game server')
-        setIsOnline(true)
-      })
-
-      newSocket.on('gameState', (data) => {
-        // Sync game state from server
-        if (data.player === 'player1' && playerRole === 'player1') {
-          game1.syncState(data.state)
-        } else if (data.player === 'player2' && playerRole === 'player2') {
-          game2.syncState(data.state)
+    if (roomId && roomId !== 'local') {
+      const playerName = isHost ? playerNames.player1 : playerNames.player2
+      const client = new MultiplayerClient(
+        roomId,
+        playerName,
+        (move) => {
+          // Handle opponent moves
+          const targetGame = playerRole === 'player1' ? game2 : game1
+          if (targetGame && move) {
+            targetGame.handleRemoteMove(move)
+          }
+        },
+        (data) => {
+          console.log('Game started via multiplayer')
+          setIsOnline(true)
+        },
+        (error) => {
+          console.error('Multiplayer error:', error)
+          alert('Conexão perdida. Retornando ao menu...')
+          setTimeout(() => {
+            onReturnToMenu()
+          }, 2000)
         }
-      })
+      )
 
-      newSocket.on('opponentMove', (data) => {
-        // Handle opponent's moves
-        const targetGame = data.player === 'player1' ? game1 : game2
-        if (targetGame && data.move) {
-          targetGame.handleRemoteMove(data.move)
-        }
-      })
-
-      newSocket.on('gameOver', (data) => {
-        game1.endGame()
-        game2.endGame()
-        setTimeout(() => {
-          onReturnToMenu()
-        }, 3000)
-      })
-
-      setSocket(newSocket)
+      // Start polling for moves
+      client.startPolling()
+      setMultiplayerClient(client)
+      setIsOnline(true)
 
       return () => {
-        newSocket.close()
+        client.disconnect()
       }
     }
-  }, [roomId, playerRole])
+  }, [roomId, isHost, playerNames, playerRole, game1, game2, onReturnToMenu])
 
   // Send moves to server
   useEffect(() => {
-    if (socket && isOnline) {
+    if (multiplayerClient && isOnline) {
       const sendMove = (player, move) => {
-        socket.emit('playerMove', {
-          roomId,
-          player: playerRole,
-          move
-        })
+        multiplayerClient.sendMove(move)
       }
 
       game1.setSendMove(sendMove)
       game2.setSendMove(sendMove)
     }
-  }, [socket, isOnline, roomId, playerRole])
+  }, [multiplayerClient, isOnline, game1, game2])
+
+  const saveLeaderboard = useCallback(() => {
+    const leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || []
+    const timestamp = new Date().toLocaleString()
+    
+    // Save both players
+    const p1Name = playerNames.player1 || 'Player 1'
+    const p2Name = playerNames.player2 || 'Player 2'
+    
+    leaderboard.push({
+      nome: p1Name,
+      pontuacao: game1.pontuacaoAtual,
+      dataHora: timestamp
+    })
+    
+    leaderboard.push({
+      nome: p2Name,
+      pontuacao: game2.pontuacaoAtual,
+      dataHora: timestamp
+    })
+    
+    leaderboard.sort((a, b) => b.pontuacao - a.pontuacao)
+    localStorage.setItem('leaderboard', JSON.stringify(leaderboard.slice(0, 10)))
+  }, [playerNames, game1, game2])
 
   const handleKeyDown = useCallback((e) => {
+    // ESC key to exit game
+    if (e.key === 'Escape') {
+      if (multiplayerClient) {
+        multiplayerClient.disconnect()
+      }
+      // Save leaderboard before exiting
+      saveLeaderboard()
+      game1.endGame()
+      game2.endGame()
+      onReturnToMenu()
+      return
+    }
+
     if (isOnline) {
       // In online mode, only control your player
       const activeGame = playerRole === 'player1' ? game1 : game2
@@ -84,7 +108,7 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
       game1.handleKeyDown(e)
       game2.handleKeyDown(e)
     }
-  }, [isOnline, playerRole, game1, game2])
+  }, [isOnline, playerRole, game1, game2, socket, onReturnToMenu, saveLeaderboard])
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)
@@ -92,6 +116,25 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [handleKeyDown])
+
+  // Check for game over and save leaderboard
+  useEffect(() => {
+    if (game1.isGameOver || game2.isGameOver) {
+      // Save leaderboard when game ends
+      saveLeaderboard()
+      
+      // Show game over message
+      const losingPlayer = game1.isGameOver ? playerNames.player1 : playerNames.player2
+      alert(`Game Over!\n${losingPlayer} perdeu!`)
+      
+      setTimeout(() => {
+        if (multiplayerClient) {
+          multiplayerClient.disconnect()
+        }
+        onReturnToMenu()
+      }, 2000)
+    }
+  }, [game1.isGameOver, game2.isGameOver, saveLeaderboard, playerNames, multiplayerClient, onReturnToMenu])
 
   return (
     <div className="game-container">

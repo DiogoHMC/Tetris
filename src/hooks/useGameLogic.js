@@ -211,6 +211,8 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
   }
 
   function finalizarJogo() {
+    // This will be called for each player separately
+    // The Game component will handle saving both players
     const leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || []
     const timestamp = new Date().toLocaleString()
     
