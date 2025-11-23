@@ -37,7 +37,16 @@ export default async function handler(req, res) {
     return
   }
 
-  const { action } = req.query
+  // Parse body for POST requests
+  if (req.method === 'POST' && typeof req.body === 'string') {
+    try {
+      req.body = JSON.parse(req.body)
+    } catch (e) {
+      // Body might already be parsed
+    }
+  }
+
+  const { action } = req.query || {}
 
   try {
     switch (action) {
@@ -82,7 +91,7 @@ function handleCreateRoom(req, res) {
 }
 
 function handleJoinRoom(req, res) {
-  const { roomId, playerName } = req.body
+  const { roomId, playerName } = req.body || {}
   if (!roomId || !playerName) {
     return res.status(400).json({ error: 'Room ID and player name required' })
   }
@@ -103,7 +112,7 @@ function handleJoinRoom(req, res) {
 }
 
 function handleStartGame(req, res) {
-  const { roomId, playerName } = req.body
+  const { roomId, playerName } = req.body || {}
   if (!roomId) {
     return res.status(400).json({ error: 'Room ID required' })
   }
@@ -156,7 +165,7 @@ function handleStartGame(req, res) {
 }
 
 function handlePlayerMove(req, res) {
-  const { roomId, player, move } = req.body
+  const { roomId, player, move } = req.body || {}
   if (!roomId || !player || !move) {
     return res.status(400).json({ error: 'Invalid request' })
   }
