@@ -1,179 +1,92 @@
-import { useState, useEffect } from 'react'
-import './Menu.css'
-import { MultiplayerClient } from '../utils/multiplayer'
-import Lobby from './Lobby'
+// src/components/MultiplayerSetup.jsx
+
+import { useState } from "react"
+import MultiplayerClient from "../game/multiplayer"
 
 function MultiplayerSetup({ onStartGame, onBack }) {
-  const [step, setStep] = useState('menu') // 'menu', 'create', 'join', 'lobby'
-  const [playerName, setPlayerName] = useState('')
-  const [roomCode, setRoomCode] = useState('')
-  const [multiplayerClient, setMultiplayerClient] = useState(null)
-  const [roomId, setRoomId] = useState(null)
-  const [isHost, setIsHost] = useState(false)
+  const [roomId, setRoomId] = useState("")
+  const [playerName, setPlayerName] = useState("")
+  const [client, setClient] = useState(null)
+  const [isLobby, setIsLobby] = useState(false)
+  const [playerRole, setPlayerRole] = useState(null)
+  const [players, setPlayers] = useState([])
 
-  const handleCreateRoom = async () => {
-    if (!playerName.trim()) {
-      alert('Por favor, insira seu nome')
+  async function handleJoin(role) {
+    if (!roomId || !playerName) return alert("Preencha tudo!")
+
+    const c = new MultiplayerClient(roomId, playerName, role, {
+      onOpponentJoined: (players) => setPlayers(players),
+      onGameStart: (data) => {
+        c.stop()
+        onStartGame({ online: true, roomId, playerRole: role, playerName })
+      }
+    })
+
+    const response = await c.joinRoom()
+
+    if (response.error) {
+      alert(response.error)
       return
     }
 
-    try {
-      const client = new MultiplayerClient(
-        null,
-        playerName.trim(),
-        null,
-        null,
-        (error) => {
-          alert('Erro: ' + error.message)
-        }
-      )
-
-      const newRoomId = await client.createRoom()
-      setRoomId(newRoomId)
-      setMultiplayerClient(client)
-      setIsHost(true)
-      setStep('lobby')
-    } catch (error) {
-      alert('Não foi possível criar a sala. Tente novamente.')
-    }
+    setClient(c)
+    setIsLobby(true)
+    setPlayerRole(role)
   }
 
-  const handleJoinRoom = async () => {
-    if (!playerName.trim()) {
-      alert('Por favor, insira seu nome')
-      return
-    }
-    if (!roomCode.trim()) {
-      alert('Por favor, insira o código da sala')
-      return
-    }
-
-    try {
-      const client = new MultiplayerClient(
-        roomCode.trim().toUpperCase(),
-        playerName.trim(),
-        null,
-        null,
-        (error) => {
-          alert('Erro: ' + error.message)
-        }
-      )
-
-      await client.joinRoom(roomCode.trim().toUpperCase())
-      setRoomId(roomCode.trim().toUpperCase())
-      setMultiplayerClient(client)
-      setIsHost(false)
-      setStep('lobby')
-    } catch (error) {
-      alert('Não foi possível entrar na sala. Verifique o código.')
-    }
-  }
-
-  if (step === 'lobby') {
-    return (
-      <Lobby
-        roomId={roomId}
-        playerName={playerName}
-        isHost={isHost}
-        multiplayerClient={multiplayerClient}
-        onStartGame={onStartGame}
-        onBack={() => {
-          if (multiplayerClient) {
-            multiplayerClient.disconnect()
-          }
-          setStep('menu')
-          setRoomId(null)
-          setMultiplayerClient(null)
-        }}
-      />
-    )
+  async function handleStartGame() {
+    if (!client) return
+    await client.startGame()
   }
 
   return (
     <div className="menu-container">
-      <div className="setup-container">
-        <h2>Multiplayer Online</h2>
+      {!isLobby && (
+        <>
+          <h2>Multiplayer</h2>
 
-        {step === 'menu' && (
-          <>
-            <div className="button-group">
-              <button className="mode-button" onClick={() => setStep('create')}>
-                Criar Sala
-              </button>
-              <button className="mode-button" onClick={() => setStep('join')}>
-                Entrar na Sala
-              </button>
-              <button className="back-button" onClick={onBack}>
-                Voltar
-              </button>
-            </div>
-          </>
-        )}
+          <input
+            value={roomId}
+            onChange={(e) => setRoomId(e.target.value)}
+            placeholder="ID da sala"
+          />
 
-        {step === 'create' && (
-          <>
-            <p>Digite seu nome para criar uma sala</p>
-            <div className="input-group">
-              <label>Seu Nome:</label>
-              <input
-                type="text"
-                placeholder="Seu Nome"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                maxLength={15}
-                autoFocus
-              />
-            </div>
-            <div className="button-group">
-              <button className="back-button" onClick={() => setStep('menu')}>
-                Voltar
-              </button>
-              <button className="start-button" onClick={handleCreateRoom}>
-                Criar Sala
-              </button>
-            </div>
-          </>
-        )}
+          <input
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            placeholder="Seu nome"
+          />
 
-        {step === 'join' && (
-          <>
-            <p>Digite o código da sala e seu nome</p>
-            <div className="input-group">
-              <label>Código da Sala:</label>
-              <input
-                type="text"
-                placeholder="Código (4 caracteres)"
-                value={roomCode}
-                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                maxLength={4}
-                style={{ textTransform: 'uppercase', letterSpacing: '0.5em', textAlign: 'center', fontSize: '24px', fontWeight: 'bold' }}
-                autoFocus
-              />
-            </div>
-            <div className="input-group">
-              <label>Seu Nome:</label>
-              <input
-                type="text"
-                placeholder="Seu Nome"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                maxLength={15}
-              />
-            </div>
-            <div className="button-group">
-              <button className="back-button" onClick={() => setStep('menu')}>
-                Voltar
-              </button>
-              <button className="start-button" onClick={handleJoinRoom}>
-                Entrar
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+          <button onClick={() => handleJoin("player1")}>Criar Sala (Player 1)</button>
+          <button onClick={() => handleJoin("player2")}>Entrar na Sala (Player 2)</button>
+
+          <button onClick={onBack}>Voltar</button>
+        </>
+      )}
+
+      {isLobby && (
+        <>
+          <h2>Sala: {roomId}</h2>
+          <p>Você entrou como: {playerRole}</p>
+
+          <h3>Jogadores conectados:</h3>
+          <ul>
+            {players.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+
+          {playerRole === "player1" ? (
+            <button onClick={handleStartGame}>Iniciar Jogo</button>
+          ) : (
+            <p>Aguardando o Player 1 iniciar...</p>
+          )}
+
+          <button onClick={onBack}>Sair</button>
+        </>
+      )}
     </div>
   )
 }
 
 export default MultiplayerSetup
-

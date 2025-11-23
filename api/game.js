@@ -1,237 +1,124 @@
-// Vercel Serverless Function for multiplayer game
-// Uses in-memory storage (will reset on cold start, but works for demo)
+// /api/game.js
+import { Redis } from "@upstash/redis"
 
-const rooms = new Map()
-
-function generateRoomId() {
-  // Generate 4 character code (letters and numbers)
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-  let result = ''
-  for (let i = 0; i < 4; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  return result
-}
-
-// Clean up old rooms (older than 1 hour)
-if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
-    const now = Date.now()
-    for (const [roomId, room] of rooms.entries()) {
-      if (room.createdAt && now - room.createdAt > 3600000) {
-        rooms.delete(roomId)
-      }
-    }
-  }, 60000) // Check every minute
-}
+const kv = new Redis({
+  url: process.env.REDIS_URL,
+  token: "", // Não usado — URL já contém a auth
+})
 
 export default async function handler(req, res) {
-  // Enable CORS
-  res.setHeader('Access-Control-Allow-Credentials', true)
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT')
-  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version')
-
-  if (req.method === 'OPTIONS') {
-    res.status(200).end()
-    return
-  }
-
-  // Parse body for POST requests
-  if (req.method === 'POST' && typeof req.body === 'string') {
-    try {
-      req.body = JSON.parse(req.body)
-    } catch (e) {
-      // Body might already be parsed
-    }
-  }
-
-  const { action } = req.query || {}
-
   try {
-    switch (action) {
-      case 'createRoom':
-        return handleCreateRoom(req, res)
-      case 'joinRoom':
-        return handleJoinRoom(req, res)
-      case 'startGame':
-        return handleStartGame(req, res)
-      case 'playerMove':
-        return handlePlayerMove(req, res)
-      case 'getRoomState':
-        return handleGetRoomState(req, res)
-      case 'poll':
-        return handlePoll(req, res)
-      default:
-        return res.status(400).json({ error: 'Invalid action' })
-    }
-  } catch (error) {
-    console.error('Error:', error)
-    return res.status(500).json({ error: error.message })
+    const action = req.query.action
+
+    if (action === "createRoom") return await createRoom(req, res)
+    if (action === "joinRoom") return await joinRoom(req, res)
+    if (action === "startGame") return await startGame(req, res)
+    if (action === "playerMove") return await playerMove(req, res)
+    if (action === "poll") return await poll(req, res)
+
+    return res.status(400).json({ error: "Ação inválida" })
+  } catch (err) {
+    console.error("Erro no handler:", err)
+    return res.status(500).json({ error: "Erro interno do servidor" })
   }
 }
 
-function handleCreateRoom(req, res) {
+// -----------------------------
+//  CRIAR SALA
+// -----------------------------
+async function createRoom(req, res) {
   const { playerName } = req.body
-  if (!playerName) {
-    return res.status(400).json({ error: 'Player name required' })
-  }
-
   const roomId = generateRoomId()
-  rooms.set(roomId, {
-    player1: { name: playerName, ready: false },
-    player2: null,
+
+  await kv.set(`room:${roomId}`, {
+    players: [playerName],
     gameStarted: false,
-    createdAt: Date.now(),
     moves: [],
-    lastPoll: Date.now()
   })
 
-  return res.json({ roomId, success: true })
+  return res.json({ roomId })
 }
 
-function handleJoinRoom(req, res) {
-  const { roomId, playerName } = req.body || {}
-  if (!roomId || !playerName) {
-    return res.status(400).json({ error: 'Room ID and player name required' })
-  }
+// -----------------------------
+//  ENTRAR NA SALA
+// -----------------------------
+async function joinRoom(req, res) {
+  const { roomId, playerName } = req.body
 
-  const room = rooms.get(roomId.toUpperCase())
+  const room = await kv.get(`room:${roomId}`)
   if (!room) {
-    return res.status(404).json({ error: 'Room not found' })
+    return res.json({ error: "Sala inexistente" })
   }
 
-  if (room.player2) {
-    return res.status(400).json({ error: 'Room is full' })
+  if (room.players.length >= 2) {
+    return res.json({ error: "Sala cheia" })
   }
 
-  room.player2 = { name: playerName, ready: false }
-  room.lastPoll = Date.now()
+  room.players.push(playerName)
+  await kv.set(`room:${roomId}`, room)
 
-  return res.json({ roomId: roomId.toUpperCase(), success: true })
+  return res.json({ ok: true })
 }
 
-function handleStartGame(req, res) {
-  const { roomId, playerName } = req.body || {}
-  if (!roomId) {
-    return res.status(400).json({ error: 'Room ID required' })
-  }
+// -----------------------------
+//  INICIAR JOGO
+// -----------------------------
+async function startGame(req, res) {
+  const { roomId } = req.body
 
-  const room = rooms.get(roomId.toUpperCase())
-  if (!room || !room.player1 || !room.player2) {
-    return res.status(400).json({ error: 'Room not ready' })
-  }
+  const room = await kv.get(`room:${roomId}`)
+  if (!room) return res.json({ error: "Sala não encontrada" })
 
-  // Mark player as ready
-  if (room.player1.name === playerName) {
-    room.player1.ready = true
-  } else if (room.player2.name === playerName) {
-    room.player2.ready = true
-  }
+  if (room.players.length < 2)
+    return res.json({ gameStarted: false, waiting: true })
 
-  // If host (player1) clicks start and both players are in room, mark both as ready and start
-  const isHost = room.player1.name === playerName
-  if (isHost && room.player1 && room.player2 && !room.gameStarted) {
-    room.player1.ready = true
-    room.player2.ready = true
-    room.gameStarted = true
-    room.lastPoll = Date.now()
-    return res.json({
-      success: true,
-      gameStarted: true,
-      player1Name: room.player1.name,
-      player2Name: room.player2.name
-    })
-  }
+  room.gameStarted = true
+  await kv.set(`room:${roomId}`, room)
 
-  // Start game when both are ready
-  if (room.player1.ready && room.player2.ready && !room.gameStarted) {
-    room.gameStarted = true
-    room.lastPoll = Date.now()
-    return res.json({
-      success: true,
-      gameStarted: true,
-      player1Name: room.player1.name,
-      player2Name: room.player2.name
-    })
-  }
-
-  return res.json({ 
-    success: true, 
-    waiting: true,
-    player1Ready: room.player1.ready || false,
-    player2Ready: room.player2.ready || false
+  return res.json({
+    gameStarted: true,
+    players: room.players,
   })
 }
 
-function handlePlayerMove(req, res) {
-  const { roomId, player, move } = req.body || {}
-  if (!roomId || !player || !move) {
-    return res.status(400).json({ error: 'Invalid request' })
-  }
+// -----------------------------
+//  MOVIMENTO DO PLAYER
+// -----------------------------
+async function playerMove(req, res) {
+  const { roomId, player, move } = req.body
 
-  const room = rooms.get(roomId.toUpperCase())
-  if (!room || !room.gameStarted) {
-    return res.status(400).json({ error: 'Game not started' })
-  }
+  const room = await kv.get(`room:${roomId}`)
+  if (!room) return res.json({ error: "Sala não encontrada" })
 
-  // Store move
-  if (!room.moves) room.moves = []
   room.moves.push({
-    player,
     move,
-    timestamp: Date.now()
+    player,
+    timestamp: Date.now(),
   })
-  room.lastPoll = Date.now()
 
-  return res.json({ success: true })
+  await kv.set(`room:${roomId}`, room)
+
+  return res.json({ ok: true })
 }
 
-function handleGetRoomState(req, res) {
-  const { roomId } = req.query
-  if (!roomId) {
-    return res.status(400).json({ error: 'Room ID required' })
-  }
+// -----------------------------
+//  POLLING — ENVIAR NOVOS MOVES
+// -----------------------------
+async function poll(req, res) {
+  const { roomId, lastMoveTime } = req.query
 
-  const room = rooms.get(roomId.toUpperCase())
-  if (!room) {
-    return res.status(404).json({ error: 'Room not found' })
-  }
+  const room = await kv.get(`room:${roomId}`)
+  if (!room) return res.json({ error: "Sala não encontrada" })
 
-  return res.json({
-    room: {
-      player1: room.player1,
-      player2: room.player2,
-      gameStarted: room.gameStarted
-    }
-  })
-}
-
-function handlePoll(req, res) {
-  const { roomId, player, lastMoveTime } = req.query
-  if (!roomId) {
-    return res.status(400).json({ error: 'Room ID required' })
-  }
-
-  const room = rooms.get(roomId.toUpperCase())
-  if (!room) {
-    return res.status(404).json({ error: 'Room not found' })
-  }
-
-  room.lastPoll = Date.now()
-
-  // Get new moves since lastPoll
-  const lastTime = lastMoveTime ? parseInt(lastMoveTime) : 0
-  const newMoves = (room.moves || []).filter(
-    m => m.timestamp > lastTime && m.player !== player
-  )
+  const newMoves = room.moves.filter(m => m.timestamp > Number(lastMoveTime))
 
   return res.json({
+    roomState: room,
     moves: newMoves,
-    roomState: {
-      player1: room.player1,
-      player2: room.player2,
-      gameStarted: room.gameStarted
-    }
   })
+}
+
+// -----------------------------
+function generateRoomId() {
+  return Math.random().toString(36).substring(2, 7).toUpperCase()
 }
