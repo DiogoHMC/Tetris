@@ -14,14 +14,16 @@ function generateRoomId() {
 }
 
 // Clean up old rooms (older than 1 hour)
-setInterval(() => {
-  const now = Date.now()
-  for (const [roomId, room] of rooms.entries()) {
-    if (room.createdAt && now - room.createdAt > 3600000) {
-      rooms.delete(roomId)
+if (typeof setInterval !== 'undefined') {
+  setInterval(() => {
+    const now = Date.now()
+    for (const [roomId, room] of rooms.entries()) {
+      if (room.createdAt && now - room.createdAt > 3600000) {
+        rooms.delete(roomId)
+      }
     }
-  }
-}, 60000) // Check every minute
+  }, 60000) // Check every minute
+}
 
 export default async function handler(req, res) {
   // Enable CORS
@@ -85,7 +87,7 @@ function handleJoinRoom(req, res) {
     return res.status(400).json({ error: 'Room ID and player name required' })
   }
 
-  const room = rooms.get(roomId)
+  const room = rooms.get(roomId.toUpperCase())
   if (!room) {
     return res.status(404).json({ error: 'Room not found' })
   }
@@ -97,7 +99,7 @@ function handleJoinRoom(req, res) {
   room.player2 = { name: playerName, ready: false }
   room.lastPoll = Date.now()
 
-  return res.json({ roomId, success: true })
+  return res.json({ roomId: roomId.toUpperCase(), success: true })
 }
 
 function handleStartGame(req, res) {
@@ -106,7 +108,7 @@ function handleStartGame(req, res) {
     return res.status(400).json({ error: 'Room ID required' })
   }
 
-  const room = rooms.get(roomId)
+  const room = rooms.get(roomId.toUpperCase())
   if (!room || !room.player1 || !room.player2) {
     return res.status(400).json({ error: 'Room not ready' })
   }
@@ -159,7 +161,7 @@ function handlePlayerMove(req, res) {
     return res.status(400).json({ error: 'Invalid request' })
   }
 
-  const room = rooms.get(roomId)
+  const room = rooms.get(roomId.toUpperCase())
   if (!room || !room.gameStarted) {
     return res.status(400).json({ error: 'Game not started' })
   }
@@ -182,7 +184,7 @@ function handleGetRoomState(req, res) {
     return res.status(400).json({ error: 'Room ID required' })
   }
 
-  const room = rooms.get(roomId)
+  const room = rooms.get(roomId.toUpperCase())
   if (!room) {
     return res.status(404).json({ error: 'Room not found' })
   }
@@ -202,7 +204,7 @@ function handlePoll(req, res) {
     return res.status(400).json({ error: 'Room ID required' })
   }
 
-  const room = rooms.get(roomId)
+  const room = rooms.get(roomId.toUpperCase())
   if (!room) {
     return res.status(404).json({ error: 'Room not found' })
   }
@@ -224,4 +226,3 @@ function handlePoll(req, res) {
     }
   })
 }
-

@@ -11,7 +11,7 @@ function Lobby({ roomId, playerName, isHost, multiplayerClient, onStartGame, onB
     // Poll for room state and game start
     const pollRoomState = async () => {
       try {
-        const response = await fetch(`/api/game?action=getRoomState&roomId=${roomId}`)
+        const response = await fetch(`/api/game?action=getRoomState&roomId=${roomId.toUpperCase()}`)
         const data = await response.json()
         if (data.room) {
           setRoomState(data.room)
@@ -48,7 +48,7 @@ function Lobby({ roomId, playerName, isHost, multiplayerClient, onStartGame, onB
           await fetch(`/api/game?action=startGame`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roomId, playerName })
+            body: JSON.stringify({ roomId: roomId.toUpperCase(), playerName })
           })
         } catch (error) {
           console.error('Error marking ready:', error)
@@ -74,7 +74,7 @@ function Lobby({ roomId, playerName, isHost, multiplayerClient, onStartGame, onB
       const response = await fetch(`/api/game?action=startGame`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, playerName })
+        body: JSON.stringify({ roomId: roomId.toUpperCase(), playerName })
       })
       const data = await response.json()
       

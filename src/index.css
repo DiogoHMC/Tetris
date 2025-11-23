@@ -26,24 +26,6 @@ body {
   -ms-user-select: none;
 }
 
-/* Remove all caret/cursor blinking effects globally */
-* {
-  caret-color: transparent !important;
-}
-
-/* Hide caret in all inputs and textareas */
-input,
-textarea,
-[contenteditable] {
-  caret-color: transparent !important;
-}
-
-input:focus,
-textarea:focus,
-[contenteditable]:focus {
-  caret-color: transparent !important;
-}
-
 /* Disable text selection globally except in inputs */
 * {
   -webkit-tap-highlight-color: transparent;
@@ -56,19 +38,18 @@ textarea {
   -webkit-user-select: text;
   -moz-user-select: text;
   -ms-user-select: text;
+  caret-color: white; /* Show caret in text inputs */
 }
 
-/* Remove cursor blink animation */
-@keyframes blink {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 0; }
+input:focus,
+textarea:focus {
+  caret-color: white; /* Show caret when focused */
 }
 
-/* Disable any typing/cursor animations */
-input::selection,
-textarea::selection {
-  background-color: transparent;
-  color: inherit;
+/* Hide caret only in read-only inputs and game elements */
+.game-container input,
+input[readonly] {
+  caret-color: transparent !important;
 }
 
 #root {

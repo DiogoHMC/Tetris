@@ -8,7 +8,7 @@ function MainMenu({ onStartGame }) {
   const [mode, setMode] = useState(null) // null, 'local', or 'multiplayer'
   const [leaderboard, setLeaderboard] = useState([])
 
-  useState(() => {
+  useEffect(() => {
     // Load leaderboard from localStorage
     const savedLeaderboard = JSON.parse(localStorage.getItem('leaderboard')) || []
     setLeaderboard(savedLeaderboard)

@@ -17,8 +17,9 @@
 .menu-buttons {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 30px;
   align-items: center;
+  margin-bottom: 30px;
 }
 
 .mode-button {
@@ -80,7 +81,7 @@
   color: white;
   font-size: 16px;
   box-sizing: border-box;
-  caret-color: transparent;
+  caret-color: white;
 }
 
 .input-group input:focus {
@@ -273,11 +274,11 @@
   background-color: #2c2c2c;
   color: white;
   font-size: 16px;
-  caret-color: transparent;
+  caret-color: white;
 }
 
 .control-group input:focus {
-  caret-color: transparent;
+  caret-color: white;
 }
 
 .control-group button {
@@ -341,7 +342,7 @@
   border: 1px solid #555;
   background-color: #2c2c2c;
   color: white;
-  caret-color: transparent;
+  caret-color: white;
 }
 
 .popup-content button {

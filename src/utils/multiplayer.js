@@ -21,9 +21,12 @@ export class MultiplayerClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerName: this.playerName })
       })
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
       const data = await response.json()
       if (data.error) throw new Error(data.error)
-      return data.roomId
+      return data.roomId.toUpperCase()
     } catch (error) {
       this.onError?.(error)
       throw error
@@ -32,14 +35,18 @@ export class MultiplayerClient {
 
   async joinRoom(roomId) {
     try {
+      const roomIdUpper = roomId.toUpperCase()
       const response = await fetch(`${API_BASE}?action=joinRoom`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId, playerName: this.playerName })
+        body: JSON.stringify({ roomId: roomIdUpper, playerName: this.playerName })
       })
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
       const data = await response.json()
       if (data.error) throw new Error(data.error)
-      this.roomId = roomId
+      this.roomId = roomIdUpper
       return true
     } catch (error) {
       this.onError?.(error)
@@ -52,8 +59,11 @@ export class MultiplayerClient {
       const response = await fetch(`${API_BASE}?action=startGame`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId: this.roomId, playerName: this.playerName })
+        body: JSON.stringify({ roomId: this.roomId.toUpperCase(), playerName: this.playerName })
       })
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
       const data = await response.json()
       if (data.error) throw new Error(data.error)
       
@@ -75,7 +85,7 @@ export class MultiplayerClient {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          roomId: this.roomId,
+          roomId: this.roomId.toUpperCase(),
           player: this.playerName,
           move
         })
@@ -92,8 +102,12 @@ export class MultiplayerClient {
     this.pollInterval = setInterval(async () => {
       try {
         const response = await fetch(
-          `${API_BASE}?action=poll&roomId=${this.roomId}&player=${this.playerName}&lastMoveTime=${this.lastMoveTime}`
+          `${API_BASE}?action=poll&roomId=${this.roomId.toUpperCase()}&player=${this.playerName}&lastMoveTime=${this.lastMoveTime}`
         )
+        if (!response.ok) {
+          console.error('Poll error:', response.status)
+          return
+        }
         const data = await response.json()
         
         if (data.error) {
