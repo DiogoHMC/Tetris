@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Menu from './components/Menu'
 import Game from './components/Game'
+import NameEntryPage from './components/NameEntryPage'
 
 function App() {
   const [gameState, setGameState] = useState('menu') // 'menu' or 'game'
@@ -15,6 +16,11 @@ function App() {
     setGameState('game')
   }
 
+  const requestLocalStart = () => {
+    // show name entry page before starting the game
+    setGameState('nameEntry')
+  }
+
   const returnToMenu = () => {
     setGameState('menu')
     setRoomId(null)
@@ -24,7 +30,13 @@ function App() {
   return (
     <>
       {gameState === 'menu' ? (
-        <Menu onStartGame={startGame} />
+        <Menu onStartGame={startGame} onRequestLocalStart={requestLocalStart} />
+      ) : gameState === 'nameEntry' ? (
+        <NameEntryPage
+          defaultNames={playerNames}
+          onConfirm={(p1, p2) => startGame({ player1: p1, player2: p2 }, null, true)}
+          onCancel={() => setGameState('menu')}
+        />
       ) : (
         <Game 
           playerNames={playerNames} 

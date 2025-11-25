@@ -10,6 +10,9 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
   const sacolaRef = useRef([])
   const [pecaHold, setPecaHold] = useState(null)
   const [podeUsarHold, setPodeUsarHold] = useState(true)
+  const podeUsarHoldRef = useRef(true)
+  const holdPositionRef = useRef(null) // store the position (row, col) when hold is used
+  const holdCooldownRef = useRef(0) // cooldown timer for hold (ms)
   const [progressAtual, setProgressAtual] = useState(0)
   const [pontuacaoAtual, setPontuacaoAtual] = useState(0)
   const [linhasCompletadas, setLinhasCompletadas] = useState(0)
@@ -27,6 +30,8 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
   const pecaAtualRef = useRef(null)
   const estadoDoJogoRef = useRef(null)
   const isGameOverRef = useRef(false)
+  const onGameOver = useRef(null)
+  const gameOverNotifiedRef = useRef(false)
 
   // Initialize game
   useEffect(() => {
@@ -194,6 +199,8 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
   function iniciarNovaPeca() {
     incrementarPecasUsadas()
     setPodeUsarHold(true)
+    // keep ref in sync so hold permission is immediate
+    podeUsarHoldRef.current = true
     
     const novaPeca = gerarNovaPeca()
     
@@ -205,21 +212,37 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
         isGameOverRef.current = true
         if (intervaloQuedaRef.current) clearInterval(intervaloQuedaRef.current)
         if (accTimerRef.current) clearInterval(accTimerRef.current)
+        // finalizarJogo will handle leaderboard and cleanup
         finalizarJogo()
+
+        // Notify parent (Game.jsx) exactly once that this player has lost.
+        // Use a guard flag to prevent recursive loops where the parent calls
+        // endGame() on both players which would otherwise re-trigger notifications.
+        if (onGameOver && onGameOver.current && !gameOverNotifiedRef.current) {
+          gameOverNotifiedRef.current = true
+          console.log(`[useGameLogic/${playerKey}] notifying parent onGameOver`)
+          try {
+            onGameOver.current(playerKey)
+          } catch (err) {
+            console.error(`[useGameLogic/${playerKey}] error calling onGameOver:`, err)
+          }
+        }
       }
     }, 0)
   }
 
   function finalizarJogo() {
+    // Save leaderboard entry
+    console.log(`[useGameLogic/${playerKey}] finalizarJogo called, pontuacaoAtual=${pontuacaoAtual}`)
     const leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || []
     const timestamp = new Date().toLocaleString()
-    
+
     leaderboard.push({
       nome: playerName,
       pontuacao: pontuacaoAtual,
       dataHora: timestamp
     })
-    
+
     leaderboard.sort((a, b) => b.pontuacao - a.pontuacao)
     localStorage.setItem('leaderboard', JSON.stringify(leaderboard.slice(0, 10)))
   }
@@ -332,27 +355,50 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
 
   function segurarPeca() {
     const currentPeca = pecaAtualRef.current
-    if (!podeUsarHold || !currentPeca || isGameOverRef.current) return
-    
+    if (!podeUsarHoldRef.current || !currentPeca || isGameOverRef.current) return
+
     const pecaAtualTipo = encontrarTipoPeca(currentPeca) || currentPeca.tipo
-    
+
     if (pecaHold) {
+      // Swap: place held piece back, preserving its saved position
       const dadosDaPeca = PECAS[pecaHold]
-      setPecaAtual({
+      const restoraPosicao = holdPositionRef.current || {
         linha: 0,
-        coluna: Math.floor(NUM_COLUNAS/2) - Math.floor(dadosDaPeca.matriz.length/2),
+        coluna: Math.floor(NUM_COLUNAS/2) - Math.floor(dadosDaPeca.matriz.length/2)
+      }
+      
+      const nova = {
+        linha: restoraPosicao.linha,
+        coluna: restoraPosicao.coluna,
         matriz: dadosDaPeca.matriz,
         cor: dadosDaPeca.cor,
         tipo: pecaHold
-      })
+      }
+      
+      // Save current piece position before swapping
+      holdPositionRef.current = {
+        linha: currentPeca.linha,
+        coluna: currentPeca.coluna
+      }
+      
+      setPecaAtual(nova)
+      pecaAtualRef.current = nova
       setPecaHold(pecaAtualTipo)
     } else {
+      // Move current piece into hold and spawn a new piece
+      holdPositionRef.current = {
+        linha: currentPeca.linha,
+        coluna: currentPeca.coluna
+      }
+      
       setPecaHold(pecaAtualTipo)
       iniciarNovaPeca()
     }
-    
+
+    // Disable hold until next piece is generated
+    podeUsarHoldRef.current = false
     setPodeUsarHold(false)
-    
+
     if (sendMoveRef.current) {
       sendMoveRef.current(playerKey, { type: 'hold' })
     }
@@ -373,11 +419,13 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
   }
 
   function aumentarGravidade() {
-    if (velocidadeQueda > 100) {
-      setLevel(prev => prev + 1)
-      setVelocidadeQueda(prev => Math.max(100, prev - 100))
-      iniciarGravidade()
-    }
+    // increase level and decrease fall interval by 100ms (min 100ms)
+    setLevel(prev => prev + 1)
+    setVelocidadeQueda(prev => Math.max(100, prev - 100))
+    // restart gravity interval (useEffect on velocidadeQueda will also trigger)
+    if (intervaloQuedaRef.current) clearInterval(intervaloQuedaRef.current)
+    iniciarGravidade()
+    console.log(`Nível ${playerKey} -> ${level + 1} - Velocidade atual aproximada: ${velocidadeQueda}ms`)
   }
 
   function startAccelerationTimer() {
@@ -397,6 +445,8 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
     }, 1000)
   }
 
+  const onAttackOther = useRef(null)
+
   function atualizarBarraProgresso(linhasCompletas) {
     let progressGanho = 0
     if (linhasCompletas === 1) progressGanho = 10
@@ -405,7 +455,10 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
     setProgressAtual(prev => {
       const novoProgress = prev + progressGanho
       if (novoProgress >= 100) {
-        // Trigger attack (this would need to be handled by parent or socket)
+        // Trigger attack - chama o callback do pai
+        if (onAttackOther.current) {
+          onAttackOther.current(playerKey)
+        }
         setTimeout(() => {
           setProgressAtual(0)
         }, 300)
@@ -447,15 +500,30 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
     setPecasUsadas(0)
   }
 
-  function attackOther() {
-    setTimeToNextAccel(prev => Math.max(0, prev - 5))
-    setIsUnderAttack(true)
-    setTimeout(() => setIsUnderAttack(false), 1500)
+  function attackOther(callback) {
+    // Dispara o ataque: aumenta velocidade de queda em 25% (multiplica por 0.75)
+    setVelocidadeQueda(prev => {
+      const newSpeed = Math.max(100, Math.floor(prev * 0.75))
+      iniciarGravidade() // restart gravity with new speed (will use updated velocidadeQueda from useEffect)
+      return newSpeed
+    })
     
-    if (timeToNextAccel <= 0) {
-      aumentarGravidade()
-      setTimeToNextAccel(30)
+    setIsUnderAttack(true)
+    
+    // Efeito visual de ataque
+    setTimeout(() => {
+      setIsUnderAttack(false)
+    }, 600)
+    
+    // Notifica o pai sobre o ataque
+    if (callback) {
+      callback(playerKey)
     }
+  }
+
+  // allow parent to set a game-over callback
+  function setOnGameOver(fn) {
+    onGameOver.current = fn
   }
 
   const handleKeyDown = useCallback((e) => {
@@ -511,16 +579,25 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
     linhasCompletadas,
     pecasUsadas,
     isGameOver,
+    level,
+    velocidadeQueda,
     timeToNextAccel,
     ghostPiece,
     isUnderAttack,
     handleKeyDown,
     setSendMove: (fn) => { sendMoveRef.current = fn },
+    setOnAttackOther: (fn) => { onAttackOther.current = fn },
+    attackOther: (callback) => attackOther(callback),
+  setOnGameOver,
     syncState: (state) => {
       // Sync state from server
       if (state.estadoDoJogo) setEstadoDoJogo(state.estadoDoJogo)
       if (state.pecaAtual) setPecaAtual(state.pecaAtual)
       if (state.pecaHold) setPecaHold(state.pecaHold)
+      if (state.pontuacaoAtual) setPontuacaoAtual(state.pontuacaoAtual)
+      if (state.linhasCompletadas) setLinhasCompletadas(state.linhasCompletadas)
+      if (state.pecasUsadas) setPecasUsadas(state.pecasUsadas)
+      if (state.progressAtual) setProgressAtual(state.progressAtual)
     },
     handleRemoteMove: (move) => {
       // Handle remote move
@@ -535,6 +612,7 @@ export function useGameLogic(playerKey, playerName, isActive = true) {
       isGameOverRef.current = true
       if (intervaloQuedaRef.current) clearInterval(intervaloQuedaRef.current)
       if (accTimerRef.current) clearInterval(accTimerRef.current)
+      finalizarJogo()
     }
   }
 }

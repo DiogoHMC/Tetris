@@ -5,7 +5,7 @@ import logo from '/clashoftetris.png'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
-function Menu({ onStartGame }) {
+function Menu({ onStartGame, onRequestLocalStart }) {
   const [showPopup, setShowPopup] = useState(false)
   const [player1Name, setPlayer1Name] = useState('')
   const [player2Name, setPlayer2Name] = useState('')
@@ -84,15 +84,10 @@ function Menu({ onStartGame }) {
     }
   }
 
-  const handleStartLocal = () => {
-    const p1 = player1Name.trim() || 'Player 1'
-    const p2 = player2Name.trim() || 'Player 2'
-    onStartGame(
-      { player1: p1, player2: p2 },
-      null,
-      true
-    )
-  }
+    const handleStartLocal = () => {
+      // Ask App to show pre-start name entry page
+      if (onRequestLocalStart) onRequestLocalStart()
+    }
 
   const handleConfirmNames = () => {
     if (socket && roomId) {

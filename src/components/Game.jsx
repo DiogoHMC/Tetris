@@ -3,6 +3,8 @@ import { io } from 'socket.io-client'
 import './Game.css'
 import { useGameLogic } from '../hooks/useGameLogic'
 import { PECAS, NUM_LINHAS, NUM_COLUNAS } from '../utils/constants'
+import { PlayerNamesModal } from './PlayerNamesModal'
+import { GameOverScreen } from './GameOverScreen'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
@@ -11,8 +13,47 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
   const [isOnline, setIsOnline] = useState(!!roomId)
   const [playerRole, setPlayerRole] = useState(isHost ? 'player1' : 'player2')
   
-  const game1 = useGameLogic('player1', playerNames.player1 || 'Player 1', !isOnline || playerRole === 'player1')
-  const game2 = useGameLogic('player2', playerNames.player2 || 'Player 2', !isOnline || playerRole === 'player2')
+  // State for local game name input modal
+  const [localPlayer1Name, setLocalPlayer1Name] = useState(playerNames.player1 || '')
+  const [localPlayer2Name, setLocalPlayer2Name] = useState(playerNames.player2 || '')
+  const [showNameModal, setShowNameModal] = useState(!roomId && (!playerNames.player1 || !playerNames.player2))
+
+  // State for game over screen
+  const [gameOverData, setGameOverData] = useState(null)
+
+
+    // Debug log
+    useEffect(() => {
+      console.log('Game component mounted/updated:', {
+        playerNames,
+        roomId,
+        isOnline,
+        showNameModal,
+        localPlayer1Name,
+        localPlayer2Name
+      })
+    }, [playerNames, roomId, isOnline, showNameModal, localPlayer1Name, localPlayer2Name])
+
+  const game1 = useGameLogic('player1', localPlayer1Name || playerNames.player1 || 'Player 1', !isOnline || playerRole === 'player1')
+  const game2 = useGameLogic('player2', localPlayer2Name || playerNames.player2 || 'Player 2', !isOnline || playerRole === 'player2')
+
+  // Handle attacks between players in local mode
+  useEffect(() => {
+    if (!isOnline) {
+      // Setup attack callbacks for local play
+      game1.setOnAttackOther((attacker) => {
+        if (attacker === 'player1') {
+          game2.attackOther()
+        }
+      })
+
+      game2.setOnAttackOther((attacker) => {
+        if (attacker === 'player2') {
+          game1.attackOther()
+        }
+      })
+    }
+  }, [isOnline, game1, game2])
 
   useEffect(() => {
     if (roomId) {
@@ -42,6 +83,15 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
         }
       })
 
+      newSocket.on('opponentAttack', (data) => {
+        // Handle opponent attack
+        if (data.attacker === 'player1' && playerRole === 'player2') {
+          game2.attackOther()
+        } else if (data.attacker === 'player2' && playerRole === 'player1') {
+          game1.attackOther()
+        }
+      })
+
       newSocket.on('gameOver', (data) => {
         game1.endGame()
         game2.endGame()
@@ -58,6 +108,32 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
     }
   }, [roomId, playerRole])
 
+  // connect game over callbacks (local mode)
+  useEffect(() => {
+    // In local mode, when either game signals game over, end both and return to menu
+    if (!isOnline) {
+      const onGameOver = (playerKey) => {
+        console.log(`[Game.jsx] Game Over triggered by ${playerKey}`)
+        console.log(`[Game.jsx] game1.pontuacaoAtual=${game1.pontuacaoAtual}, game2.pontuacaoAtual=${game2.pontuacaoAtual}`)
+        game1.endGame()
+        game2.endGame()
+        
+        // Determine winner (the one who didn't end the game is the winner)
+        const winnerKey = playerKey === 'player1' ? 'player2' : 'player1'
+        const winner = winnerKey === 'player1' ? localPlayer1Name : localPlayer2Name
+        const winnerScore = winnerKey === 'player1' ? game1.pontuacaoAtual : game2.pontuacaoAtual
+        
+        console.log(`[Game.jsx] Winner: ${winner}, Score: ${winnerScore}`)
+        // Show game over screen
+        setGameOverData({ winner, winnerScore })
+      }
+
+      console.log(`[Game.jsx] Registering game over callbacks for local mode`)
+      game1.setOnGameOver && game1.setOnGameOver(onGameOver)
+      game2.setOnGameOver && game2.setOnGameOver(onGameOver)
+    }
+  }, [isOnline, game1, game2, localPlayer1Name, localPlayer2Name])
+
   // Send moves to server
   useEffect(() => {
     if (socket && isOnline) {
@@ -71,6 +147,21 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
 
       game1.setSendMove(sendMove)
       game2.setSendMove(sendMove)
+
+      // Setup attack callbacks for online play
+      game1.setOnAttackOther((attacker) => {
+        socket.emit('playerAttack', {
+          roomId,
+          attacker: playerRole
+        })
+      })
+
+      game2.setOnAttackOther((attacker) => {
+        socket.emit('playerAttack', {
+          roomId,
+          attacker: playerRole
+        })
+      })
     }
   }, [socket, isOnline, roomId, playerRole])
 
@@ -81,10 +172,27 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
       activeGame.handleKeyDown(e)
     } else {
       // Local mode: both players
-      game1.handleKeyDown(e)
-      game2.handleKeyDown(e)
+      if (!showNameModal) {
+        game1.handleKeyDown(e)
+        game2.handleKeyDown(e)
+      }
     }
-  }, [isOnline, playerRole, game1, game2])
+  }, [isOnline, playerRole, game1, game2, showNameModal])
+
+  const handleNamesConfirm = (p1, p2) => {
+    setLocalPlayer1Name(p1)
+    setLocalPlayer2Name(p2)
+    setShowNameModal(false)
+  }
+
+  const handleNamesCancel = () => {
+    onReturnToMenu()
+  }
+
+  const handleGameOverReturn = () => {
+    setGameOverData(null)
+    onReturnToMenu()
+  }
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)
@@ -94,22 +202,39 @@ function Game({ playerNames, roomId, isHost, onReturnToMenu }) {
   }, [handleKeyDown])
 
   return (
-    <div className="game-container">
-      <PlayerBoard 
-        game={game1}
-        playerName={playerNames.player1 || 'Player 1'}
-        playerNum={1}
-        isActive={!isOnline || playerRole === 'player1'}
-        playerKey="player1"
-      />
-      <PlayerBoard 
-        game={game2}
-        playerName={playerNames.player2 || 'Player 2'}
-        playerNum={2}
-        isActive={!isOnline || playerRole === 'player2'}
-        playerKey="player2"
-      />
-    </div>
+    <>
+      {showNameModal && (
+        <PlayerNamesModal 
+          onConfirm={handleNamesConfirm}
+          onCancel={handleNamesCancel}
+        />
+      )}
+      
+      {gameOverData && !isOnline && (
+        <GameOverScreen 
+          winner={gameOverData.winner}
+          winnerScore={gameOverData.winnerScore}
+          onReturnToMenu={handleGameOverReturn}
+        />
+      )}
+
+      <div className="game-container">
+        <PlayerBoard 
+          game={game1}
+          playerName={localPlayer1Name || playerNames.player1 || 'Player 1'}
+          playerNum={1}
+          isActive={!isOnline || playerRole === 'player1'}
+          playerKey="player1"
+        />
+        <PlayerBoard 
+          game={game2}
+          playerName={localPlayer2Name || playerNames.player2 || 'Player 2'}
+          playerNum={2}
+          isActive={!isOnline || playerRole === 'player2'}
+          playerKey="player2"
+        />
+      </div>
+    </>
   )
 }
 
@@ -119,21 +244,13 @@ function PlayerBoard({ game, playerName, playerNum, isActive, playerKey }) {
     <div className={`player-game ${!isActive ? 'inactive' : ''} ${game.isUnderAttack ? 'under-attack' : ''}`} id={`${playerKey}-game`}>
       <div className="left-panel">
         <div className="player-container">
-          <h3>PLAYER {playerNum}</h3>
+          <h3 className="player-title">{playerName}</h3>
           <div className="player-name">
             <div className="player-info">
               <div className="timer">
                 Acelera em: <span id={`timer-${playerKey}`}>{game.timeToNextAccel}</span>s
               </div>
             </div>
-            <input
-              type="text"
-              id={`${playerKey}-name-input`}
-              value={playerName}
-              placeholder={`Player ${playerNum}`}
-              maxLength={15}
-              readOnly
-            />
           </div>
         </div>
 
