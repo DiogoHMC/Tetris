@@ -37,6 +37,22 @@
   background-color: #a020f0;
 }
 
+#multiplayer-button {
+  margin-top: 20px;
+  padding: 12px 30px;
+  font-size: 18px;
+  background-color: #800080;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 10px #800080;
+}
+
+#multiplayer-button:hover {
+  background-color: #a020f0;
+}
+
 .multiplayer-section {
   background-color: #1f1f1f;
   padding: 20px;

@@ -2,9 +2,10 @@ import { useState } from 'react'
 import Menu from './components/Menu'
 import Game from './components/Game'
 import NameEntryPage from './components/NameEntryPage'
+import MultiplayerMenu from './components/MultiplayerMenu'
 
 function App() {
-  const [gameState, setGameState] = useState('menu') // 'menu' or 'game'
+  const [gameState, setGameState] = useState('menu') // 'menu', 'multiplayerMenu', 'nameEntry', or 'game'
   const [playerNames, setPlayerNames] = useState({ player1: '', player2: '' })
   const [roomId, setRoomId] = useState(null)
   const [isHost, setIsHost] = useState(false)
@@ -21,6 +22,11 @@ function App() {
     setGameState('nameEntry')
   }
 
+  const showMultiplayer = () => {
+    // show multiplayer menu
+    setGameState('multiplayerMenu')
+  }
+
   const returnToMenu = () => {
     setGameState('menu')
     setRoomId(null)
@@ -30,7 +36,9 @@ function App() {
   return (
     <>
       {gameState === 'menu' ? (
-        <Menu onStartGame={startGame} onRequestLocalStart={requestLocalStart} />
+        <Menu onStartGame={startGame} onRequestLocalStart={requestLocalStart} onShowMultiplayer={showMultiplayer} />
+      ) : gameState === 'multiplayerMenu' ? (
+        <MultiplayerMenu onStartGame={startGame} onBack={() => setGameState('menu')} />
       ) : gameState === 'nameEntry' ? (
         <NameEntryPage
           defaultNames={playerNames}
